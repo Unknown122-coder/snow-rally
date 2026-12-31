@@ -1,0 +1,222 @@
+// Everything you see: builds the world once, then draws one picture of it at a time.
+import * as THREE from 'three';
+import { smooth } from '../core/math.js';
+import { LAKE, ZONES, zone } from '../core/road.js';
+import { CAR_COUNT, FX, uniforms } from './uniforms.js';
+import { loadTexture } from './assets.js';
+import { createTerrain } from './terrain.js';
+import { createLake } from './lake.js';
+import { createForest } from './forest.js';
+import { createRocks } from './rocks.js';
+import { createMountains } from './mountains.js';
+import { createSky } from './sky.js';
+import { createCar, loadCarParts } from './car.js';
+import { createSpray } from './spray.js';
+import { createEffects } from './effects.js';
+import { createMirror } from './mirror.js';
+
+const SUN_AZIMUTH = 0.37; // radians right of straight ahead
+const SUN_HEIGHT = (11 * Math.PI) / 180;
+const SUN = new THREE.Vector3(Math.sin(SUN_AZIMUTH) * Math.cos(SUN_HEIGHT), Math.sin(SUN_HEIGHT), -Math.cos(SUN_AZIMUTH) * Math.cos(SUN_HEIGHT));
+const SHADOW_MAP = 2048;
+const SHADOW_BOX = { left: -75, right: 75, bottom: -16, top: 28, near: 1, far: 520 }; // metres around the car, seen from the sun
+const TREE_REACH = 95, ROCK_REACH = 60; // metres in which they are drawn in full
+
+async function loadSurfaceTextures() {
+  const files = { tSnow: 'snow', tTrackN: 'track_n', tTrackM: 'track_m', tRockN: 'rock_n', tIce: 'ice', tMount: 'mount' };
+  await Promise.all([
+    ...Object.entries(files).map(async ([key, file]) => { uniforms[key].value = await loadTexture(`${file}.webp`); }),
+    loadTexture('rock_c.webp', { color: true }).then((t) => { uniforms.tRockC.value = t; }),
+  ]);
+}
+
+function createSun() {
+  const sun = new THREE.DirectionalLight(new THREE.Color(1.0, 0.68, 0.44), 17.5);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
+  Object.assign(sun.shadow.camera, SHADOW_BOX);
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.05;
+  sun.shadow.radius = 2.2;
+
+  // The shadow map moves in whole dots, so shadows do not crawl.
+  const across = new THREE.Vector3(0, 1, 0).cross(SUN).normalize();
+  const up = SUN.clone().cross(across).normalize();
+  const dotX = (SHADOW_BOX.right - SHADOW_BOX.left) / SHADOW_MAP, dotY = (SHADOW_BOX.top - SHADOW_BOX.bottom) / SHADOW_MAP;
+  const snap = (p, axis, dot) => { const a = p.dot(axis); p.addScaledVector(axis, Math.round(a / dot) * dot - a); };
+  return {
+    light: sun,
+    follow(x, y, z) {
+      const p = sun.target.position.set(x, y, z);
+      snap(p, across, dotX);
+      snap(p, up, dotY);
+      sun.position.copy(p).addScaledVector(SUN, 330);
+      sun.target.updateMatrixWorld();
+      sun.updateMatrixWorld();
+    },
+  };
+}
+
+export async function createView(canvas, onProgress = () => {}) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(1);
+  renderer.setClearColor(0, 1);
+  renderer.toneMapping = THREE.NoToneMapping; // the film pass does both of these
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.info.autoReset = false;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.15, 14000);
+  uniforms.sunD.value.copy(SUN);
+  uniforms.sunC.value.set(1.0, 0.58, 0.32).multiplyScalar(12);
+
+  onProgress('Loading pictures');
+  const [sky, mountains, carParts] = await Promise.all([createSky(renderer, SUN_AZIMUTH), createMountains(), loadCarParts(), loadSurfaceTextures()]);
+  scene.environmentRotation.y = Math.atan2(-SUN.z, SUN.x);
+  onProgress('Shaping the snow');
+  await new Promise((done) => setTimeout(done)); // let the message appear
+  const terrain = createTerrain();
+  const lake = createLake();
+  onProgress('Planting the forest');
+  await new Promise((done) => setTimeout(done));
+  const forest = await createForest(renderer);
+  const rocks = createRocks();
+  const spray = createSpray();
+  const cars = Array.from({ length: CAR_COUNT }, (_, i) => createCar(carParts, i));
+
+  // plain daylight, for when the HDRI sky is off
+  const daylight = [new THREE.HemisphereLight('#ffffff', '#c9d6e8', 0.95), new THREE.DirectionalLight('#ffffff', 2.1), new THREE.DirectionalLight('#ffffff', 0.9)];
+  daylight[1].position.set(-1, 0.52, 0.3);
+  daylight[2].position.copy(SUN).setY(0.35);
+  const sun = createSun();
+  const headlights = [0, 1].map(() => new THREE.SpotLight(new THREE.Color(1.0, 0.86, 0.66), 130, 95, 0.3, 0.6, 1.5));
+
+  scene.add(sky.dome, terrain.object, lake, forest.object, rocks.object, mountains.object, spray.object, ...cars.map((c) => c.root));
+  scene.add(...daylight, sun.light, sun.light.target, ...headlights.flatMap((l) => [l, l.target]));
+
+  const mirror = createMirror(renderer, scene, lake);
+  let effects = null;
+  let wide = true;
+
+  function setSize(width, height) {
+    renderer.setSize(width, height, false);
+    effects?.dispose();
+    effects = createEffects(renderer, width, height);
+    mirror.setSize(width, height);
+    camera.aspect = width / height;
+    wide = width > height;
+  }
+
+  // on = thirteen values, 0 or 1 (see uniforms.js)
+  function applyEffects(on) {
+    const n = uniforms.n.value;
+    n.set(on);
+    forest.real.visible = rocks.real.visible = !!n[FX.noise];
+    forest.toy.visible = rocks.toy.visible = !n[FX.noise];
+    scene.environment = n[FX.sky] ? sky.environment : sky.plainEnvironment;
+    scene.environmentIntensity = 0.62;
+    for (const light of daylight) light.visible = !n[FX.sky];
+    sun.light.visible = !!n[FX.sky];
+    sun.light.castShadow = !!n[FX.shadows];
+    for (const light of headlights) light.visible = !!n[FX.beams];
+    for (const car of cars) car.updateEffects();
+  }
+
+  function aim(shot) {
+    camera.fov = wide ? shot.fov * 0.86 : shot.fov;
+    camera.position.set(...shot.eye);
+    camera.up.set(Math.sin(shot.roll), Math.cos(shot.roll), 0);
+    camera.lookAt(...shot.target);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+  }
+
+  const place = new THREE.Vector3(), direction = new THREE.Vector3();
+  function placeLamps(night) {
+    const { lp, ld } = effects.beams;
+    cars.forEach((car, i) => {
+      [1, -1].forEach((side, k) => {
+        place.set(side * 0.6, 0.62, -1.98).applyMatrix4(car.root.matrix);
+        direction.set(side * 0.115, -0.022, -1).transformDirection(car.root.matrix);
+        const strength = i ? 1.5 * smooth(camera.position.z - place.z, 0, 7) : 3;
+        lp.value[i * 2 + k].set(place.x, place.y, place.z, strength * (1 + 0.8 * night));
+        ld.value[i * 2 + k].set(direction.x, direction.y, direction.z, 0.972);
+        if (i) return;
+        const light = headlights[k]; // our own lamps also light the snow
+        light.intensity = 130 * (1 + 2.2 * night);
+        light.position.copy(place);
+        light.target.position.copy(place).addScaledVector(direction, 20);
+        light.target.updateMatrixWorld();
+        if (k === 0) {
+          spray.uniforms.lampP.value.copy(place);
+          spray.uniforms.lampD.value.copy(direction);
+        }
+      });
+    });
+  }
+
+  // poseAt(i, time) = where car i was, shotAt(time) = where the camera was, dt = seconds since the last picture
+  function draw({ poseAt, shotAt, time, dt, landings, effects: on }) {
+    const { view, motion, mix, film, beams, shade } = effects;
+
+    // one picture ago, for the motion blur
+    cars.forEach((car, i) => { car.place(poseAt(i, time - dt)); motion.cwp.value[i].copy(car.root.matrix); });
+    aim(shotAt(time - dt));
+    view.pVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    motion.amt.value = (0.5 * (1 / 60)) / dt;
+
+    cars.forEach((car, i) => { car.place(poseAt(i, time)); uniforms.cars.value[i].copy(car.root.matrix).invert(); });
+    aim(shotAt(time));
+    view.VP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    view.iVP.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
+    view.eye.value.copy(camera.position);
+    shade.iVP.value.copy(camera.projectionMatrixInverse);
+
+    const me = poseAt(0, time);
+    const s = -me.z;
+    const night = zone(s + 4, ZONES.dark, 24);
+    uniforms.time.value = time;
+    uniforms.night.value = night;
+    applyEffects(on);
+
+    terrain.update(camera.position.z);
+    forest.update(camera.position.z, TREE_REACH);
+    rocks.update(camera.position.z, ROCK_REACH);
+    mountains.update(s);
+    sun.follow(camera.position.x, me.gy, camera.position.z - 42);
+    placeLamps(night);
+
+    spray.uniforms.dim.value = on[FX.sky] ? 1 - 0.62 * night : 1;
+    spray.uniforms.lampK.value = on[FX.beams] * 2.2 * night;
+    spray.update({ poseAt, cars: cars.length, time, landings, camera: camera.position, real: !!on[FX.spray] });
+
+    beams.gy.value = me.gy;
+    beams.dk0.value = ZONES.dark[0];
+    beams.dk1.value = ZONES.dark[1];
+    mix.me.value.set(me.x, me.gy, me.z);
+    film.seed.value = Math.round(time * 60) % 997;
+    film.ex.value = on[FX.sky] ? 0.285 * (1 + 0.85 * night) : 0.8;
+
+    renderer.info.reset();
+    renderer.shadowMap.needsUpdate = true;
+    const cameraS = -camera.position.z;
+    lake.visible = cameraS > LAKE.from - 330 && cameraS < LAKE.to + 12;
+    if (on[FX.mirror] && lake.visible) mirror.draw(camera);
+    renderer.setRenderTarget(effects.scene);
+    renderer.clear();
+    renderer.render(scene, camera);
+
+    const map = sun.light.shadow.map;
+    beams.hasS.value = on[FX.shadows] && map ? 1 : 0;
+    if (map) {
+      beams.sh.value = map.depthTexture;
+      beams.SM.value.copy(sun.light.shadow.matrix);
+    }
+    effects.run();
+  }
+
+  return { renderer, setSize, draw };
+}
