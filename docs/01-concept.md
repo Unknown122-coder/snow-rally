@@ -1,6 +1,6 @@
 # 01 · Concept
 
-Working title: **Snow Rally**. Status: blueprint, waiting for approval. Written 2026-12-31.
+Working title: **Snow Rally**. Status: approved 2026-12-31 with all defaults, except hosting (GitHub Pages).
 
 ## The game in one paragraph
 

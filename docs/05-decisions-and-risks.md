@@ -2,7 +2,7 @@
 
 ## Decisions
 
-Each has a default. Saying "approved with all defaults" accepts the right-hand column. Change any by number.
+Approved 2026-12-31 with all defaults, except 11: GitHub Pages instead of Vercel.
 
 | # | Decision | Default | The other option |
 |---|---|---|---|
@@ -16,8 +16,8 @@ Each has a default. Saying "approved with all defaults" accepts the right-hand c
 | 8 | Reset penalty | None beyond the standing start | Add 5 seconds |
 | 9 | Conditions | Sunset, night, snowfall | Sunset only for version 1 |
 | 10 | Language and tools | Plain JavaScript, Vite, Vitest, Playwright | TypeScript |
-| 11 | Hosting | Vercel, no server | Same, plus a leaderboard server |
-| 12 | Repository | Private on GitHub until M3, then public, MIT | Public from the start, or stay private |
+| 11 | Hosting | **GitHub Pages**, no server | Vercel |
+| 12 | Repository | Private on GitHub until M3, then public, MIT. On a free account GitHub Pages needs the repository to be public, so it must be public by M7 | Public from the start, or stay private |
 | 13 | Speed target | 60 fps on this laptop on Medium | A weaker or stronger machine as the yardstick |
 | 14 | Controls | Keyboard and gamepad | Add touch |
 
@@ -30,7 +30,7 @@ Each has a default. Saying "approved with all defaults" accepts the right-hand c
 | The kit's shaders break when moved, because they are dense and hook into three.js internals | Medium | three.js pinned to the kit's version. Side-by-side pictures in M1 before anything changes |
 | The browser voice sounds poor, starts late, or differs between browsers | High | Icons carry the notes fully. Recorded clips are the upgrade (decision 6) |
 | Runs do not replay identically across browsers | Certain, in small ways | Ghosts store positions. Replay-checking is left for a future leaderboard |
-| The first load is about 11 MB | Certain | Loading screen with progress, long-lived caching. Shrinking the sky and car files is M7 work if needed |
+| The first load is about 11 MB | Certain | Loading screen with progress. GitHub Pages only lets browsers cache files for about ten minutes, so repeat visits re-check them. Shrinking the sky and car files is M7 work if needed |
 | Generated stages are dull or unfair | Medium | Generate, then tune by hand. The automatic driver's time and the note sheet show problems early |
 | Scope creep | Medium | The four pillars in 01 and the "not in version 1" list |
 
@@ -38,6 +38,5 @@ Each has a default. Saying "approved with all defaults" accepts the right-hand c
 
 To be plain about what this blueprint rests on:
 
-- I have read the kit's code but not run it. Whether it reaches 60 fps on this laptop is unknown until M1.
+- Speed on this laptop is only measured on battery so far (see 06). The plugged-in numbers are still missing.
 - The "about 20 degrees" and "about 2 g" figures are worked out from the kit's formulas, not measured.
-- The exact three.js version to pin will be confirmed against the kit's bundled copy in M1.

@@ -2,7 +2,18 @@
 
 A stage rally game for the browser: one car, one snow stage, the clock, and a co-driver who reads the road.
 
-Status: **blueprint**. No game code yet.
+Status: **milestone 1 of 7**. The kit's race runs from our own code. The curved road comes next.
+
+## Run it
+
+```
+npm install
+npm run dev            # play at http://localhost:5173
+npm test               # the game's core, in Node
+npm run test:browser   # the built game in a real browser (Windows, needs a graphics chip)
+```
+
+Arrow keys or WASD to drive, Space for the handbrake, R to get back on the road, M for sound. Keys 1 to 9, 0, - and = switch the twelve graphics effects, E hides their list.
 
 ## Blueprint
 
@@ -11,6 +22,7 @@ Status: **blueprint**. No game code yet.
 3. [Architecture](docs/03-architecture.md): tools, layout, the curved-road engine
 4. [Roadmap](docs/04-roadmap.md): eight milestones
 5. [Decisions and risks](docs/05-decisions-and-risks.md): fourteen choices with defaults
+6. [Measurements](docs/06-measurements.md): how it compares with the kit, and how fast it is
 
 ## Credits
 

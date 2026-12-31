@@ -2,7 +2,7 @@
 
 ## What we start from
 
-Facts from reading the kit (`D:\rally-skill\rally`). Nothing here has been run yet.
+Facts from reading the kit (`D:\rally-skill\rally`). Written before running it; what we measured since is in 06.
 
 - The finished game's source is 8 files, about 101 KB of JavaScript, written very densely (one statement after another on long lines). It is a reference to port from, not a codebase to extend as it is.
 - It uses three.js 0.185 and no other library.
@@ -18,7 +18,7 @@ Facts from reading the kit (`D:\rally-skill\rally`). Nothing here has been run y
 | 3D | three.js, pinned to the kit's version | The kit's shaders hook into three.js internals. A newer version may break them |
 | Unit tests | Vitest | Runs the game's core in Node, no browser needed |
 | Browser tests | Playwright | Opens the game, checks the console, drives, takes pictures |
-| Hosting | Vercel, static files only | Same as the portfolio. No server to run |
+| Hosting | GitHub Pages, built by a GitHub Action | Lives next to the code. No server to run. Static files are all we need |
 
 ## Layout
 
@@ -125,4 +125,4 @@ The kit already shrinks its picture on slow machines. We keep that.
 
 - Built on the rally kit, whose page states its code, car, snow and sound were made by Claude Opus 5.6 and may be used and changed.
 - three.js: MIT. Inter: OFL. Sky: Poly Haven, CC0.
-- Our code: MIT (decision 12 in 05).
+- Our code: MIT.

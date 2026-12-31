@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="A stage rally game for the browser" />
+    <title>Snow Rally</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <canvas id="stage"></canvas>
+    <div id="hud"><span id="place">P4</span><span><span id="speed">0</span><small>mph</small></span></div>
+    <div id="effects"></div>
+    <div id="result" hidden>
+      <div id="result-text"></div>
+      <button id="again" class="big" type="button">Drive again</button>
+    </div>
+    <div id="title">
+      <h1>Snow Rally</h1>
+      <p>Arrow keys or WASD to drive, Space for the handbrake, R to get back on the road, M for sound.</p>
+      <p id="loading" role="status">Loading</p>
+      <button id="go" class="big" type="button">Drive</button>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

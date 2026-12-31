@@ -6,8 +6,8 @@ The order is risk first. The curved road is the part most likely to hurt, so it 
 
 | | Milestone | Size | What you can do at the end |
 |---|---|---|---|
-| M0 | Blueprint | S | Read these documents |
-| M1 | Baseline | M | Run the kit's game from our own code |
+| M0 ✔ | Blueprint | S | Read these documents |
+| M1 ✔ | Baseline | M | Run the kit's game from our own code |
 | M2 | Curved road | **L** | Drive a stage with a hairpin |
 | M3 | Rally rules | M | Race the clock and your own ghost |
 | M4 | Co-driver | M | Hear and see the pace notes |
@@ -15,7 +15,7 @@ The order is risk first. The curved road is the part most likely to hurt, so it 
 | M6 | Shell and feel | M | Use it like a finished game, with a gamepad |
 | M7 | Release | S | Send someone the link |
 
-## M1 · Baseline
+## M1 · Baseline (done 2026-12-31, results in 06)
 
 - Project set up: Vite, three.js at the kit's version, Vitest, Playwright, git.
 - Assets unpacked from the kit by `tools/extract-assets.mjs`.
@@ -77,7 +77,7 @@ The order is risk first. The curved road is the part most likely to hurt, so it 
 
 - Speed pass on this laptop against the targets in 03.
 - Checked in Chrome, Edge and Firefox.
-- Deployed to Vercel. README with pictures and a short clip. Portfolio entry.
+- Deployed to GitHub Pages at unknown122-coder.github.io/snow-rally by a GitHub Action. README with pictures and a short clip. Portfolio entry.
 
 **Done when:** the link works on a machine that is not this one.
 
