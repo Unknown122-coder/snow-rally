@@ -2,13 +2,13 @@
 // A laptop speeds up and slows down while it is measured, so every effect is compared in alternating
 // turns: on, off, on, off. It waits for the graphics chip after every picture.
 // Run it with nothing else using the GPU.
-// Usage: node tools/profile.mjs <url> <forest|lake|dark|all> [effects, such as 1-4]
+// Usage: node tools/profile.mjs <url> <forest|lake|dark|hairpin|all, or metres> [effects, such as 1-4]
 //   Without effects it only compares everything on with everything off.
 import { openBrowser, openPage } from './lib-drive.mjs';
 
 const [url, where = 'all', effects = '1-0'] = process.argv.slice(2);
-const EVERYWHERE = { forest: 1150, lake: 1240, dark: 1670 }; // metres along the road
-const PLACES = where === 'all' ? EVERYWHERE : { [where]: EVERYWHERE[where] };
+const EVERYWHERE = { forest: 1420, lake: 1640, dark: 2060, hairpin: 1150 }; // metres along the road
+const PLACES = where === 'all' ? EVERYWHERE : { [where]: EVERYWHERE[where] ?? Number(where) };
 const all = [0, ...Array(12).fill(1)];
 const NAMES = ['', 'noise', 'normals', 'roughness', 'shade', 'sky', 'shadows', 'mirror', 'glow', 'spray', 'beams', 'motion blur', 'film'];
 const SETS = { 'everything off': Array(13).fill(0) };

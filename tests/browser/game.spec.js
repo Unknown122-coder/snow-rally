@@ -32,10 +32,14 @@ test('drives for ten seconds with the keyboard', async ({ page }) => {
 test('finishing shows the result, and R starts again', async ({ page }) => {
   await page.getByRole('button', { name: 'Drive', exact: true }).click();
   await page.evaluate(() => { window.PLAY.auto(1); while (!window.PLAY.state().over) window.PLAY.tick(); });
-  await expect(page.locator('#result-text')).toHaveText(/^P[1-4] +0:\d\d\.\d\d$/);
+  await expect(page.locator('#result-text')).toHaveText(/^P[1-4] +\d:\d\d\.\d\d$/);
   await page.keyboard.press('KeyR');
   await expect(page.locator('#result')).toBeHidden();
   expect(await page.evaluate(() => window.PLAY.state().s)).toBeLessThan(200);
+});
+
+test('the ground has no holes', async ({ page }) => {
+  expect(await page.evaluate(() => window.PLAY.holes())).toEqual([]);
 });
 
 test('each of the twelve effects changes the picture, and back', async ({ page }) => {
@@ -44,7 +48,7 @@ test('each of the twelve effects changes the picture, and back', async ({ page }
     window.requestAnimationFrame = () => 0; // stop the game's own drawing
     return new Promise((done) => setTimeout(() => {
       P.go(); P.auto(1);
-      while (P.state().s < 1225) P.tick(); // the mirror and the forest are both in the picture
+      while (P.state().s < 1640) P.tick(); // the mirror and the forest are both in the picture
       const all = [0, ...Array(12).fill(1)];
       const shot = (on) => { P.set(on); P.draw(1 / 60); P.draw(1 / 60); return canvas.toDataURL(); };
       const full = shot(all), result = [];

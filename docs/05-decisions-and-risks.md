@@ -38,5 +38,4 @@ Approved 2026-12-31 with all defaults, except 11: GitHub Pages instead of Vercel
 
 To be plain about what this blueprint rests on:
 
-- Speed on this laptop is only measured on battery so far (see 06). The plugged-in numbers are still missing.
 - The "about 20 degrees" and "about 2 g" figures are worked out from the kit's formulas, not measured.

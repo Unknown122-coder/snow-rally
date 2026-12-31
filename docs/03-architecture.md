@@ -66,13 +66,15 @@ In the kit, "how far along the road you are" is simply the world z coordinate, a
    - For everything else there is a **track map**: a grid over the whole stage, one cell every 2 m, holding the nearest `s` and `d`. It is computed once per stage (a few MB) and also handed to the shaders as a texture.
 3. **Ground height** is defined for any (x, z), in two layers that blend:
    - within 14 m of the road: the kit's road profile (crown, ruts, banks) using `s` and `d`
-   - further out: rolling fields from noise in world coordinates
+   - further out: a grid with a point every 2 m (`core/land.js`): like the road close to it, rolling country further out
 4. **Ground mesh.** A finely divided ribbon that follows the road out to 14 m each side, and square tiles of coarser ground beyond it, drawn in less detail further away.
-5. **Two limits the stage generator must keep**, so the ribbon never folds over itself:
+5. **Two limits the stage generator must keep** (`checkTrack`):
    - no corner tighter than 12 m radius
-   - no two parts of the road closer than 60 m, except where one continues into the other
+   - no two parts of the road closer than 40 m, unless they are less than 160 m apart along the road
+
+   Inside a hairpin 14 m of ribbon would still fold over itself. So the ribbon narrows by itself wherever another part of the road comes close, and its edge always has exactly the height of the land grid.
 6. **Shaders** get `s` and `d` per point on the ribbon instead of reading z, and look them up in the track map elsewhere.
-7. **Trees, rocks and culling** are grouped by square tile instead of by distance along the road.
+7. **Trees, rocks and culling** are grouped by square tile instead of by distance along the road. Far trees are pictures that turn towards the camera, because the camera now looks in every direction.
 8. **Lake.** At most one per stage, placed on a nearly straight part. The mirror stays as it is: it only needs the height of the ice.
 9. **Sun.** A fixed compass direction per stage. Unlike the kit, the sun will sometimes be behind you. The generator turns the stage so its longest fast section faces the sun.
 

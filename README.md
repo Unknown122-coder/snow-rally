@@ -2,7 +2,7 @@
 
 A stage rally game for the browser: one car, one snow stage, the clock, and a co-driver who reads the road.
 
-Status: **milestone 1 of 7**. The kit's race runs from our own code. The curved road comes next.
+Status: **milestone 2 of 7**. The road really turns now, hairpin included. The clock, splits and ghost come next.
 
 ## Run it
 

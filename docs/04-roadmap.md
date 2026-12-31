@@ -8,7 +8,7 @@ The order is risk first. The curved road is the part most likely to hurt, so it 
 |---|---|---|---|
 | M0 ✔ | Blueprint | S | Read these documents |
 | M1 ✔ | Baseline | M | Run the kit's game from our own code |
-| M2 | Curved road | **L** | Drive a stage with a hairpin |
+| M2 ✔ | Curved road | **L** | Drive a stage with a hairpin |
 | M3 | Rally rules | M | Race the clock and your own ghost |
 | M4 | Co-driver | M | Hear and see the pace notes |
 | M5 | Stages and conditions | L | Pick from five stages, three conditions, chase medals |
@@ -25,7 +25,7 @@ The order is risk first. The curved road is the part most likely to hurt, so it 
 
 **Done when:** `npm run dev` shows the same game as `finished-game.html`, side-by-side pictures match, the console is clean, and the frame-time numbers are written down.
 
-## M2 · Curved road
+## M2 · Curved road (done 2026-12-31, results in 06)
 
 - `core/track.js`: road line from pieces, the (x, z) to (s, d) lookup, the track map.
 - Ground height and ground mesh rebuilt on it. Shaders moved off the z coordinate.
@@ -34,12 +34,12 @@ The order is risk first. The curved road is the part most likely to hurt, so it 
 
 **Done when:** you can drive that stage at full quality with no holes or seams in the ground, the automatic driver completes it, the road tests pass, and frame times are within 10% of M1.
 
-**Decision point:** if the curved road is not solid here, we switch to the fallback in 03.
+**Decision point:** passed. The curved road is solid, the fallback is not needed.
 
 ## M3 · Rally rules
 
 - Countdown, clock, checkpoints with splits, finish line, result screen.
-- Reset. Solid trees and rocks.
+- Reset to a standstill. Today it hands you 40 mph, which makes crashing faster than braking (see 06). Solid trees and rocks.
 - Best times saved in the browser. Your ghost recorded and played back.
 - The three rival cars removed.
 - First handling pass now that there are corners: grip, assist levels, handbrake.
