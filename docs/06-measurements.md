@@ -43,19 +43,17 @@ Loading takes about 18 s on battery from the development server, most of it shap
 
 ## M2, 2026-12-31: the curved road
 
-**Same speed as before?** Plugged in, old and new build measured in turns. Milliseconds per picture, everything on, 1.3 million pixels. Repeated runs differ by about 2 ms.
+**Same speed as before?** Not everywhere. Plugged in, production builds of M1 and M2 measured in turns. Milliseconds per picture (median, all runs in brackets), everything on, 1.3 million pixels. The places are similar, not identical, because the stages differ.
 
-| | M1 | M2 |
-|---|---|---|
-| Forest | 29.0, 30.5 | 25.0 |
-| Just before the lake | 20.3, 22.6 | 23.0, 21.3 |
-| On the lake | 19.2 to 21.0 | 19.9, 22.6 |
-| Dark forest | 30.8, 32.0 | 27.0 |
-| Hairpin | | 20.5 |
+| | M1 | M2 | Difference |
+|---|---|---|---|
+| Just before the lake | 27.7 (27.1, 28.3, 29.1, 27.7, 27.4) | 26.2 (25.4, 26.5, 26.1, 26.2, 26.3) | -5% |
+| On the lake | 25.7 (25.7, 20, 27) | 29.2 (29.2, 28.8, 29.6) | **+14%** |
+| Forest | 27.7 (27.1, 27.7, 27.7) | 29.9 (29.2, 29.9, 32.1) | +8% |
 
-So M2 stays within the 10% we allowed. That is 33 to 50 fps with everything on; 16.7 ms (60 fps) is still to be earned, in M6 with the presets and M7.
+The lake misses the 10% we allowed. Earlier, shorter runs varied a lot (M2 near the lake: 21 to 31 ms), so single runs prove nothing here. The dark forest has not been repeated this way yet.
 
-**Loading:** the game is ready in about 3.5 s, down from about 10 s for M1 (both plugged in, this laptop, no download). The stage itself is worked out in 0.7 s.
+**Loading:** 3.1 s against 3.8 s for M1 (three runs each, same tool, this laptop, no download). The stage itself is worked out in about 0.8 s.
 
 **Holes:** the browser test looks at the bare ground from five angles every 20 m and counts pixels where there is none. It first found cracks in 224 pictures; now 0 of about 710.
 
