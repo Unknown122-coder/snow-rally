@@ -1,8 +1,7 @@
 // How a car drives: grip at both ends, slides when it runs out, flies when the road drops away.
 // Always stepped by the same small time, 120 times a second.
 import { clamp, lerp, smooth } from './math.js';
-import { HALF_WIDTH, LAKE, insideLake, roadX } from './road.js';
-import { surface } from './height.js';
+import { HALF_WIDTH } from './stage.js';
 
 export const STEPS_PER_SECOND = 120;
 const GRAVITY = 9.81;
@@ -17,16 +16,16 @@ const BRAKES = 9;
 const SPRING = 95;
 const DAMPER = 15;
 
-export const roadHeading = (s) => Math.atan2(roadX(s + 0.6) - roadX(s - 0.6), 1.2);
-
 // How far the front wheels can turn at a speed.
 export const steeringLimit = (speed) => lerp(0.5, 0.11, smooth(speed, 5, 45));
 
-export function newCar(s, d, speed) {
-  const h = roadHeading(s);
-  const y = surface(d, s);
+export function newCar(stage, s, d, speed) {
+  const h = stage.track.heading(s);
+  const { x, z } = stage.track.point(s, d);
+  const y = stage.surface(x, z, s, d);
   return {
-    x: d + roadX(s), y, z: -s,
+    x, y, z,
+    s, d, // where it is on the road
     vx: Math.sin(h) * speed, vy: 0, vz: -Math.cos(h) * speed,
     h, turnRate: 0,
     p: 0, pitchRate: 0, // nose up or down
@@ -43,20 +42,20 @@ export function newCar(s, d, speed) {
 }
 
 // input = { throttle: 0..1, brake: 0..1, steer: -1..1, handbrake: 0 or 1 }
-export function stepCar(car, input, dt) {
+export function stepCar(stage, car, input, dt) {
   const fx = Math.sin(car.h);
   const fz = -Math.cos(car.h);
   const rx = Math.cos(car.h);
   const rz = Math.sin(car.h);
   const forward = car.vx * fx + car.vz * fz;
   const sideways = car.vx * rx + car.vz * rz;
-  const s = -car.z;
-  const d = car.x - roadX(s);
+  const { d } = car;
 
   const groundUnder = (right, back) => {
     const x = car.x - fx * back + rx * right;
     const z = car.z - fz * back + rz * right;
-    return surface(x - roadX(-z), -z);
+    const at = stage.track.locate(x, z, car.s);
+    return stage.surface(x, z, at.s, at.d);
   };
   const rearRight = groundUnder(WHEEL_SIDE, REAR);
   const rearLeft = groundUnder(-WHEEL_SIDE, REAR);
@@ -77,7 +76,7 @@ export function stepCar(car, input, dt) {
 
   if (touching && push > 0.5) {
     const deep = smooth(Math.abs(d), HALF_WIDTH - 0.2, HALF_WIDTH + 0.8);
-    const onIce = s > LAKE.from && s < LAKE.to && insideLake(d, s) > 3;
+    const onIce = stage.onIce(car.x, car.z);
     const grip = (onIce ? GRIP.ice : lerp(GRIP.road, GRIP.deepSnow, deep)) * GRAVITY;
     const speed = Math.max(4, Math.abs(forward));
     const slipFront = Math.atan2(sideways - FRONT * car.turnRate, speed) - car.st;
@@ -94,7 +93,10 @@ export function stepCar(car, input, dt) {
       input.brake * BRAKES * Math.sign(forward) -
       forward * 0.012 -
       deep * forward * 0.16;
-    if (Math.abs(d) > 9) accelSide -= Math.sign(d) * (Math.abs(d) - 9) * 4; // the field pushes you back
+    if (Math.abs(d) > 9) { // the field pushes you back towards the road
+      const facing = Math.cos(car.h - stage.track.heading(car.s));
+      accelSide -= Math.sign(d) * (Math.abs(d) - 9) * 4 * facing;
+    }
   } else {
     car.turnRate *= 1 - 0.3 * dt;
   }
@@ -104,6 +106,7 @@ export function stepCar(car, input, dt) {
   car.h += car.turnRate * dt;
   car.x += car.vx * dt;
   car.z += car.vz * dt;
+  Object.assign(car, stage.track.locate(car.x, car.z, car.s));
 
   if (touching) {
     if (car.air > 0.12) car.hit = Math.max(0, groundRise - car.vy);
