@@ -43,15 +43,18 @@ Loading takes about 18 s on battery from the development server, most of it shap
 
 ## M2, 2026-12-31: the curved road
 
-**Same speed as before?** Not everywhere. Plugged in, production builds of M1 and M2 measured in turns. Milliseconds per picture (median, all runs in brackets), everything on, 1.3 million pixels. The places are similar, not identical, because the stages differ.
+**Same speed as before?** Yes, within the 10% we allowed. Plugged in, production builds, everything on, 1.3 million pixels, milliseconds per picture (two full runs). Both builds were open at once and took turns every few pictures (`tools/compare.mjs`). The places are similar, not identical, because the stages differ.
 
 | | M1 | M2 | Difference |
 |---|---|---|---|
-| Just before the lake | 27.7 (27.1, 28.3, 29.1, 27.7, 27.4) | 26.2 (25.4, 26.5, 26.1, 26.2, 26.3) | -5% |
-| On the lake | 25.7 (25.7, 20, 27) | 29.2 (29.2, 28.8, 29.6) | **+14%** |
-| Forest | 27.7 (27.1, 27.7, 27.7) | 29.9 (29.2, 29.9, 32.1) | +8% |
+| Forest (1150 m / 1420 m) | 27.4, 27.7 | 21.9, 22.1 | -20%, -21% |
+| Just before the lake (1208 m / 1640 m) | 21.6, 21.4 | 19.8, 19.8 | -9%, -8% |
+| On the lake (1240 m / 1672 m) | 19.3, 19.2 | 19.6, 19.6 | +1%, +1% |
+| Dark forest (1670 m / 2060 m) | 28.0, 27.9 | 25.0, 25.4 | -10%, -9% |
 
-The lake misses the 10% we allowed. Earlier, shorter runs varied a lot (M2 near the lake: 21 to 31 ms), so single runs prove nothing here. The dark forest has not been repeated this way yet.
+That is 39 to 51 fps with everything on. 60 fps (16.7 ms) is still to be earned, in M6 with the presets and M7.
+
+**Do not compare separate runs.** Measured one build after the other, the laptop's changing speed gave anything from 3% to 14% slower on the lake for the same two builds, and single runs from 20 to 33 ms.
 
 **Loading:** 3.1 s against 3.8 s for M1 (three runs each, same tool, this laptop, no download). The stage itself is worked out in about 0.8 s.
 
@@ -74,5 +77,6 @@ Two things M3 has to fix:
 ```
 npm run dev -- --port 5179
 node tools/profile.mjs http://localhost:5179/ forest 1-4        # or lake, dark, hairpin, or metres
+node tools/compare.mjs old=<url>@1150,1240 new=<url>@1420,1672  # two builds, side by side
 node tools/tour.mjs http://localhost:5179/ <folder> 500,1185    # pictures at these metres
 ```
