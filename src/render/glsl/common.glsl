@@ -1,14 +1,12 @@
 // Shared by every surface: values from the game, noise, shade under cars, haze.
-// DARKA, DARKB, PINA and PINB are metres along the road, defined in material.js.
 uniform float wa;
 uniform mat4 cars[4];
+// 1 near the ground of the dark forest, 0 elsewhere and high above it
+float darkK(vec3 w) {
+  vec3 z = zoneAt(w.xz);
+  return z.r * (1.0 - smoothstep(5.0, 22.0, w.y - z.b));
+}
 // how much sky a car takes away from the ground under and beside it
-float bandK(float s, float a, float b, float w) {
-  return smoothstep(a - w, a + w, s) * (1.0 - smoothstep(b - w, b + w, s));
-}
-float darkK(float s) {
-  return bandK(s, DARKA, DARKB, 26.0);
-}
 float under(vec3 w) {
   float o = 1.0;
   for (int i = 0; i < 4; i++) {

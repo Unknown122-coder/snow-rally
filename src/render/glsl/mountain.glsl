@@ -1,6 +1,5 @@
 // The mountains around the valley.
-float s = -vW.z;
-if (abs(vW.x) < 290.0 && s > -60.0 && s < 2850.0) discard;
+if (vW.x > landBox.x && vW.z > landBox.y && vW.x < landBox.z && vW.z < landBox.w) discard; // the stage has its own ground
 vec4 t = texture2D(tMount, vM);
 vec2 nt = (t.rg - 0.5) * 2.0;
 float ny = sqrt(max(1.0 - dot(nt, nt), 0.01));

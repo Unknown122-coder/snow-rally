@@ -2,6 +2,8 @@
 import './style.css';
 import { STEPS_PER_SECOND } from './core/physics.js';
 import { Race } from './core/race.js';
+import { createStage } from './core/stage.js';
+import testStage from '../stages/test.js';
 import { createView } from './render/view.js';
 import { chaseCamera } from './game/camera.js';
 import { listenToKeys } from './game/input.js';
@@ -12,9 +14,9 @@ import { createEffectsPanel } from './ui/effects-panel.js';
 const $ = (selector) => document.querySelector(selector);
 const canvas = $('#stage');
 const STEP = 1 / STEPS_PER_SECOND;
-const DEMO_UNTIL = 1100; // metres the car drives by itself behind the title
 
-const race = new Race();
+const stage = createStage(testStage);
+const race = new Race(stage);
 const effects = [0, ...Array(12).fill(1)];
 let pixels = Number(new URLSearchParams(location.search).get('mp')) || 1.3; // millions of pixels to draw at most
 let started = false, sound = null, view = null;
@@ -51,7 +53,7 @@ listenToKeys(race.controls, (e) => {
 $('#go').onclick = start;
 $('#again').onclick = (e) => { restart(); e.currentTarget.blur(); };
 
-const shotAt = (time) => chaseCamera(race.poseAt, time);
+const shotAt = (time) => chaseCamera(stage, race.poseAt, time);
 const drawFrame = (dt) => view.draw({ poseAt: race.poseAt, shotAt, time: race.time, dt: Math.max(dt, STEP), landings: race.landings, effects });
 
 // On a slow machine the picture gets smaller, once, while the title is showing.
@@ -74,7 +76,7 @@ function frame(now) {
     race.tick();
     owed -= STEP;
   }
-  if (!started && -race.player.z > DEMO_UNTIL) race.reset();
+  if (!started && race.finished) race.reset(); // the demo behind the title starts over
   drawFrame(dt);
   if (started) {
     hud.update(race);
@@ -85,7 +87,7 @@ function frame(now) {
 }
 
 try {
-  view = await createView(canvas, (message) => { $('#loading').textContent = message; });
+  view = await createView(canvas, stage, (message) => { $('#loading').textContent = message; });
   fitWindow();
   addEventListener('resize', fitWindow);
   race.autopilot = true;
@@ -96,7 +98,7 @@ try {
   throw error;
 }
 
-// For the tools and the browser tests (tools/capture.mjs, tools/profile.mjs, tests/browser).
+// For the tools and the browser tests (tools/profile.mjs, tests/browser).
 window.PLAY = {
   go: start,
   auto(on) { race.autopilot = !!on; },
@@ -104,8 +106,28 @@ window.PLAY = {
   set(on) { on.forEach((v, i) => { effects[i] = v; }); panel.show(); },
   state() {
     const car = race.player;
-    return { on: started, over: race.finished, n: race.step, s: -car.z, v: car.v, x: car.x, place: race.position, lv: [...effects] };
+    return { on: started, over: race.finished, n: race.step, s: car.s, d: car.d, v: car.v, x: car.x, place: race.position, lv: [...effects] };
   },
   draw: drawFrame,
+  // looks down on the road every 20 m, straight and at a slant, from near and far; returns the places with holes
+  holes() {
+    const found = [];
+    for (let s = 5; s < stage.track.length - 5; s += 20) {
+      const { x, z } = stage.track.middle(s), y = stage.roadY(s);
+      for (const [dx, up, dz] of [[0.1, 30, 0], [30, 30, 0], [0, 30, -30], [0.1, 160, 0], [90, 160, 90]]) {
+        const count = view.countHoles([x + dx, y + up, z + dz], [x, y, z]);
+        if (count) found.push([s, dx, up, dz, count]);
+      }
+    }
+    return found;
+  },
+  // a picture of the ground at s from `up` metres above and `back` metres to the side, without blur and fog
+  look(s, up, back) {
+    const m = { ...stage.track.middle(s) }, y = stage.roadY(s);
+    const shot = { eye: [m.x - Math.cos(m.h) * back, y + up, m.z - Math.sin(m.h) * back], target: [m.x, y, m.z], fov: 60, roll: 0 };
+    const on = [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1];
+    view.draw({ poseAt: race.poseAt, shotAt: () => shot, time: race.time, dt: 1 / 60, landings: [], effects: on });
+    return canvas.toDataURL('image/jpeg', 0.92);
+  },
   renderer: view.renderer,
 };

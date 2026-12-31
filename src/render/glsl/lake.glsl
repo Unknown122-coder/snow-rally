@@ -1,6 +1,6 @@
 // The frozen lake: cracks, blown snow and the mirror.
-float s = -vW.z, a = abs(vD);
-vec2 q = vec2(vW.x, s);
+float s = vS, a = abs(vD);
+vec2 q = vec2(vW.x, -vW.z);
 vec4 t1 = texture2D(tIce, q / 7.0), t2 = texture2D(tIce, q.yx / 23.0 + 0.3);
 float road = 1.0 - smoothstep(2.3, 3.6, a + 0.9 * (fb(q * 0.6) - 0.5)),
   scuff = road * fb(vec2(vD * 5.0, s * 0.35));

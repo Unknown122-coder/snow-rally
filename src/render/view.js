@@ -1,9 +1,9 @@
 // Everything you see: builds the world once, then draws one picture of it at a time.
 import * as THREE from 'three';
 import { smooth } from '../core/math.js';
-import { LAKE, ZONES, zone } from '../core/road.js';
 import { CAR_COUNT, FX, uniforms } from './uniforms.js';
 import { loadTexture } from './assets.js';
+import { createZoneMap } from './zone-map.js';
 import { createTerrain } from './terrain.js';
 import { createLake } from './lake.js';
 import { createForest } from './forest.js';
@@ -57,7 +57,7 @@ function createSun() {
   };
 }
 
-export async function createView(canvas, onProgress = () => {}) {
+export async function createView(canvas, stage, onProgress = () => {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(1);
   renderer.setClearColor(0, 1);
@@ -74,17 +74,18 @@ export async function createView(canvas, onProgress = () => {}) {
   uniforms.sunC.value.set(1.0, 0.58, 0.32).multiplyScalar(12);
 
   onProgress('Loading pictures');
-  const [sky, mountains, carParts] = await Promise.all([createSky(renderer, SUN_AZIMUTH), createMountains(), loadCarParts(), loadSurfaceTextures()]);
+  const [sky, mountains, carParts] = await Promise.all([createSky(renderer, SUN_AZIMUTH), createMountains(stage), loadCarParts(), loadSurfaceTextures()]);
   scene.environmentRotation.y = Math.atan2(-SUN.z, SUN.x);
   onProgress('Shaping the snow');
   await new Promise((done) => setTimeout(done)); // let the message appear
-  const terrain = createTerrain();
-  const lake = createLake();
+  createZoneMap(stage);
+  const terrain = createTerrain(stage);
+  const lake = stage.lake && createLake(stage);
   onProgress('Planting the forest');
   await new Promise((done) => setTimeout(done));
-  const forest = await createForest(renderer);
-  const rocks = createRocks();
-  const spray = createSpray();
+  const forest = await createForest(renderer, stage, SUN);
+  const rocks = createRocks(stage);
+  const spray = createSpray(stage.lake);
   const cars = Array.from({ length: CAR_COUNT }, (_, i) => createCar(carParts, i));
 
   // plain daylight, for when the HDRI sky is off
@@ -94,10 +95,14 @@ export async function createView(canvas, onProgress = () => {}) {
   const sun = createSun();
   const headlights = [0, 1].map(() => new THREE.SpotLight(new THREE.Color(1.0, 0.86, 0.66), 130, 95, 0.3, 0.6, 1.5));
 
-  scene.add(sky.dome, terrain.object, lake, forest.object, rocks.object, mountains.object, spray.object, ...cars.map((c) => c.root));
+  scene.add(sky.dome, terrain.object, forest.object, rocks.object, mountains, spray.object, ...cars.map((c) => c.root));
   scene.add(...daylight, sun.light, sun.light.target, ...headlights.flatMap((l) => [l, l.target]));
 
-  const mirror = createMirror(renderer, scene, lake);
+  if (lake) scene.add(lake);
+  const mirror = lake && createMirror(renderer, scene, lake, stage.lake.y);
+  const frustum = new THREE.Frustum(), look = new THREE.Vector3();
+  const lakeInView = () => lake && lake.geometry.boundingSphere.center.distanceTo(camera.position) < stage.lake.reach + 330
+    && frustum.setFromProjectionMatrix(effects.view.VP.value).intersectsObject(lake);
   let effects = null;
   let wide = true;
 
@@ -105,7 +110,7 @@ export async function createView(canvas, onProgress = () => {}) {
     renderer.setSize(width, height, false);
     effects?.dispose();
     effects = createEffects(renderer, width, height);
-    mirror.setSize(width, height);
+    mirror?.setSize(width, height);
     camera.aspect = width / height;
     wide = width > height;
   }
@@ -141,7 +146,7 @@ export async function createView(canvas, onProgress = () => {}) {
       [1, -1].forEach((side, k) => {
         place.set(side * 0.6, 0.62, -1.98).applyMatrix4(car.root.matrix);
         direction.set(side * 0.115, -0.022, -1).transformDirection(car.root.matrix);
-        const strength = i ? 1.5 * smooth(camera.position.z - place.z, 0, 7) : 3;
+        const strength = i ? 1.5 * smooth(place.clone().sub(camera.position).dot(look), 0, 7) : 3;
         lp.value[i * 2 + k].set(place.x, place.y, place.z, strength * (1 + 0.8 * night));
         ld.value[i * 2 + k].set(direction.x, direction.y, direction.z, 0.972);
         if (i) return;
@@ -176,35 +181,30 @@ export async function createView(canvas, onProgress = () => {}) {
     shade.iVP.value.copy(camera.projectionMatrixInverse);
 
     const me = poseAt(0, time);
-    const s = -me.z;
-    const night = zone(s + 4, ZONES.dark, 24);
+    const night = stage.zone('dark', me.s + 4, 24);
+    camera.getWorldDirection(look).setY(0).normalize();
     uniforms.time.value = time;
     uniforms.night.value = night;
     applyEffects(on);
 
-    terrain.update(camera.position.z);
-    forest.update(camera.position.z, TREE_REACH);
-    rocks.update(camera.position.z, ROCK_REACH);
-    mountains.update(s);
-    sun.follow(camera.position.x, me.gy, camera.position.z - 42);
+    terrain.update(camera.position);
+    forest.update(camera.position, TREE_REACH);
+    rocks.update(camera.position, ROCK_REACH);
+    sun.follow(camera.position.x + look.x * 42, me.gy, camera.position.z + look.z * 42);
     placeLamps(night);
 
     spray.uniforms.dim.value = on[FX.sky] ? 1 - 0.62 * night : 1;
     spray.uniforms.lampK.value = on[FX.beams] * 2.2 * night;
-    spray.update({ poseAt, cars: cars.length, time, landings, camera: camera.position, real: !!on[FX.spray] });
+    spray.update({ poseAt, cars: cars.length, time, landings, camera: camera.position, look, real: !!on[FX.spray] });
 
     beams.gy.value = me.gy;
-    beams.dk0.value = ZONES.dark[0];
-    beams.dk1.value = ZONES.dark[1];
     mix.me.value.set(me.x, me.gy, me.z);
     film.seed.value = Math.round(time * 60) % 997;
     film.ex.value = on[FX.sky] ? 0.285 * (1 + 0.85 * night) : 0.8;
 
     renderer.info.reset();
     renderer.shadowMap.needsUpdate = true;
-    const cameraS = -camera.position.z;
-    lake.visible = cameraS > LAKE.from - 330 && cameraS < LAKE.to + 12;
-    if (on[FX.mirror] && lake.visible) mirror.draw(camera);
+    if (on[FX.mirror] && lakeInView()) mirror.draw(camera);
     renderer.setRenderTarget(effects.scene);
     renderer.clear();
     renderer.render(scene, camera);
@@ -218,5 +218,26 @@ export async function createView(canvas, onProgress = () => {}) {
     effects.run();
   }
 
-  return { renderer, setSize, draw };
+  // For the tests: draws only the ground, white on black, and counts the pixels where there is none.
+  function countHoles(eye, target) {
+    const size = 400, picture = new THREE.WebGLRenderTarget(size, size), bare = new THREE.Scene(), pixels = new Uint8Array(size * size * 4);
+    const from = new THREE.PerspectiveCamera(50, 1, 0.5, 2000);
+    from.position.set(...eye);
+    from.lookAt(...target);
+    from.updateMatrixWorld();
+    terrain.update(from.position);
+    bare.add(terrain.object);
+    bare.overrideMaterial = new THREE.MeshBasicMaterial();
+    renderer.setRenderTarget(picture);
+    renderer.clear();
+    renderer.render(bare, from);
+    renderer.readRenderTargetPixels(picture, 0, 0, size, size, pixels);
+    scene.add(terrain.object);
+    picture.dispose();
+    let holes = 0;
+    for (let i = 0; i < pixels.length; i += 4) if (pixels[i] < 128) holes++;
+    return holes;
+  }
+
+  return { renderer, setSize, draw, countHoles };
 }

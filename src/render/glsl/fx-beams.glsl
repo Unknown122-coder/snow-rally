@@ -1,5 +1,5 @@
 // Light in thin fog: headlight cones, and sun where its shadow map says it gets through.
-uniform float fr, gy, dk0, dk1, hasS;
+uniform float fr, gy, hasS;
 uniform vec4 lp[8], ld[8];
 uniform vec3 sunD, sunC;
 uniform mat4 SM;
@@ -26,7 +26,7 @@ void main() {
     vec3 q = eye + v * z;
     float hgt = max(q.y - gy, 0.0),
       nn = vn(q.xz * 0.16 + q.y * 0.22) * 0.65 + vn(q.xz * 0.55 - q.y * 0.4) * 0.35,
-      dk = smoothstep(dk0 - 30.0, dk0 + 30.0, -q.z) * (1.0 - smoothstep(dk1 - 20.0, dk1 + 30.0, -q.z)),
+      dk = zoneAt(q.xz).r,
       den = mix(0.0075, 0.0165, dk) * exp(-hgt * mix(0.16, 0.11, dk)) * (0.35 + 1.35 * nn);
     vec3 li = mix(vec3(0.22, 0.28, 0.40), vec3(0.030, 0.046, 0.075), dk) + sunC * vec3(0.040, 0.044, 0.050) * (0.22 + 2.2 * back) * lit(q) * mix(1.0, 0.04, dk);
     for (int k = 0; k < 4; k++) {

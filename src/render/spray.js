@@ -2,7 +2,6 @@
 // every flake is a formula of its birth, which is a moment on the path the car has already driven.
 import * as THREE from 'three';
 import { hash } from '../core/noise.js';
-import { LAKE } from '../core/road.js';
 import { WHEEL } from './car.js';
 import { uniforms } from './uniforms.js';
 import vertexShader from './glsl/spray-vertex.glsl?raw';
@@ -31,7 +30,7 @@ const opacityOf = (kind, seconds, age, r, rear) => {
   return kind === FLAKE ? 0.95 * (1 - age ** 4) : 1;
 };
 
-export function createSpray() {
+export function createSpray(lake) {
   const quad = new THREE.PlaneGeometry(1, 1);
   const geometry = new THREE.InstancedBufferGeometry();
   geometry.index = quad.index;
@@ -91,7 +90,7 @@ export function createSpray() {
       if (seconds < 0 || seconds > Math.min(rule.life, MEMORY)) continue;
       const p = poseAt(car, born);
       if (p.y - p.gy > 0.1) continue; // in the air
-      if (-p.z > LAKE.from && -p.z < LAKE.to && r(12) > 0.35) continue; // little snow on ice
+      if (lake && p.s > lake.from && p.s < lake.to && r(12) > 0.35) continue; // little snow on ice
 
       const fx = Math.sin(p.h), fz = -Math.cos(p.h), rx = Math.cos(p.h), rz = Math.sin(p.h);
       const across = side * WHEEL.side + (r(1) - 0.5) * 0.24, back = rear ? WHEEL.rear : WHEEL.front;
@@ -139,7 +138,7 @@ export function createSpray() {
   return {
     object, uniforms: material.uniforms,
     // real = the full snow, otherwise simple white balls
-    update({ poseAt, cars, time, landings, camera, real }) {
+    update({ poseAt, cars, time, landings, camera, look, real }) {
       flakes.visible = real;
       balls.visible = !real;
       list = [];
@@ -147,7 +146,7 @@ export function createSpray() {
       eye = camera;
       for (let car = 0; car < cars; car++) {
         const now = poseAt(car, time);
-        if (now.z > camera.z + 6) continue; // behind us
+        if ((now.x - camera.x) * look.x + (now.z - camera.z) * look.z < -6) continue; // behind us
         const far = Math.max(1, Math.hypot(now.x - camera.x, now.z - camera.z) / 14);
         const vx = Math.sin(now.h) * now.v, vz = -Math.cos(now.h) * now.v;
         for (let wheel = 0; wheel < 4; wheel++) {

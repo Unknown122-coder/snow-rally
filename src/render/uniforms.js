@@ -16,6 +16,9 @@ export const uniforms = {
   haze: { value: 1 },
   time: { value: 0 },
   night: { value: 0 }, // 1 in the dark forest
+  tZone: { value: null }, // see zone-map.js
+  zoneBox: { value: new THREE.Vector4() },
+  landBox: { value: new THREE.Vector4() }, // x and z where the stage's own ground begins and ends
   tRefl: { value: null }, // the mirror picture
   RM: { value: new THREE.Matrix4() }, // where to read it
   // textures, filled by loadSurfaceTextures

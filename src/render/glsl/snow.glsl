@@ -1,6 +1,7 @@
 // The ground: snow, the ploughed road, tyre tracks and ice patches.
-float d = vD, a = abs(d), s = -vW.z;
-vec2 q = vec2(vW.x, s);
+// d and s: place on the road. q: place in the world. vDir: which way is right of the road
+float d = vD, a = abs(d), s = vS;
+vec2 q = vec2(vW.x, -vW.z);
 float road = 1.0 - smoothstep(2.62, 3.05, a + 0.35 * (fb(vec2(s * 0.8, d)) - 0.5));
 vec3 flatC = mix(vec3(0.93, 0.95, 0.98), vec3(0.80, 0.86, 0.93), 1.0 - smoothstep(2.9, 3.0, a));
 float big = fb(q * 0.05), mid = fb(q * 0.9);
@@ -24,7 +25,8 @@ float bankK = smoothstep(2.9, 3.4, a) * (1.0 - smoothstep(4.6, 7.0, a));
 vec3 p = vec3(0.0);
 p.xz += (s1.rg - 0.5) * (0.62 + 0.5 * bankK) * (1.0 - 0.55 * road);
 p.xz += (s2.rg - 0.5) * 0.55 * (1.0 - road);
-p.xz += (tn.rg - 0.5) * 2.5 * road * (1.0 - 0.96 * icy);
+vec2 tread = (tn.rg - 0.5) * 2.5 * road * (1.0 - 0.96 * icy);
+p.xz += vDir * tread.x + vec2(-vDir.y, vDir.x) * tread.y;
 nW = normalize(nW + p * n[2] * (1.0 + 0.9 * (1.0 - n[5])));
 vec3 rv = reflect(-toC, normalize(mix(vec3(0.0, 1.0, 0.0), nW, 0.25)));
 float wl = 0.13 + 0.05 * sin(atan(rv.x, rv.z) * 23.0) * sin(atan(rv.x, rv.z) * 61.0);
@@ -38,10 +40,8 @@ r = mix(r, 0.09 + 0.10 * mid, icy);
 r = mix(r, 0.85, dirt * (1.0 - icy));
 rough = mix(0.62, r, n[3]);
 occ = mix(1.0, under(vW), n[4]) * mix(1.0, 1.0 - 0.35 * rutK * road, n[4]);
-{
-  float s_ = -vW.z, e_ = abs(vD) + 1.6 * (vn(vW.xz * 0.55) - 0.5);
-  occ *= mix(1.0, 1.0 - 0.72 * smoothstep(4.6, 8.8, e_) * smoothstep(PINA - 30.0, PINA + 4.0, s_) * (1.0 - smoothstep(PINB - 4.0, PINB + 26.0, s_)), n[4] * wa);
-}
+float edge_ = a + 1.6 * (vn(vW.xz * 0.55) - 0.5);
+occ *= mix(1.0, 1.0 - 0.72 * smoothstep(4.6, 8.8, edge_) * zoneAt(vW.xz).g, n[4] * wa);
 // light that goes into the snow comes out again: thin crests glow against the sun, shaded snow turns blue
 float back = pow(max(dot(-toC, sunD), 0.0), 3.0),
   thin = clamp(vCrest * 1.5 + 0.55 * (s1.b - 0.42) * (1.0 - 0.8 * road), 0.0, 1.0),

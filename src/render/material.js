@@ -1,16 +1,8 @@
 // Puts our own lines into a three.js material.
 // A fragment file can read and change: col (colour), rough, nW (normal in the world), glow (light added at the end), occ (shade).
-import { ZONES } from '../core/road.js';
 import { uniforms } from './uniforms.js';
+import zone from './glsl/zone.glsl?raw';
 import common from './glsl/common.glsl?raw';
-
-const metres = (x) => x.toFixed(1);
-const DEFINES = `
-#define DARKA ${metres(ZONES.dark[0])}
-#define DARKB ${metres(ZONES.dark[1])}
-#define PINA ${metres(ZONES.pines[0])}
-#define PINB ${metres(ZONES.pines[1])}
-`;
 
 const insert = (source, marker, code) => source.replace(marker, () => `${marker}\n${code}`);
 
@@ -34,7 +26,7 @@ export function dress(material, { key, varyings = '', vertexHead = '', vertex = 
       vNW = normalize(mat3(modelMatrix) * nw_);`);
 
     let f = shader.fragmentShader;
-    f = insert(f, '#include <common>', `${DEFINES}\n${common}\n${varyings}\n${fragmentHead}`);
+    f = insert(f, '#include <common>', `${zone}\n${common}\n${varyings}\n${fragmentHead}`);
     f = insert(f, '#include <roughnessmap_fragment>', `
       float rough = roughnessFactor;
       vec3 col = diffuseColor.rgb;
@@ -49,7 +41,7 @@ export function dress(material, { key, varyings = '', vertexHead = '', vertex = 
       diffuseColor.rgb = col;`);
     // shade, the dark forest, glow and haze come after the lamps
     f = f.replace('#include <opaque_fragment>', `
-      float dk = darkK(-vW.z) * (1.0 - smoothstep(5.0, 22.0, vW.y + 0.006 * vW.z));
+      float dk = darkK(vW);
       vec3 night_ = mix(vec3(1.0), vec3(0.150, 0.190, 0.270), dk * n[5]);
       outgoingLight = air(outgoingLight * occ * night_ + glow * (1.0 - 0.6 * dk), vW);
       #include <opaque_fragment>`);

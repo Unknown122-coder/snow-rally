@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { CAR_COUNT, FX, uniforms } from './uniforms.js';
 import noise from './glsl/fx-noise.glsl?raw';
+import zone from './glsl/zone.glsl?raw';
 import position from './glsl/fx-position.glsl?raw';
 import shadeCode from './glsl/fx-shade.glsl?raw';
 import blurCode from './glsl/fx-blur.glsl?raw';
@@ -58,10 +59,11 @@ export function createEffects(renderer, width, height) {
     px, fr, k: { value: height }, nw: { value: 1 },
   });
   const blurPass = pass([blurCode], { t: { value: null }, d: { value: new THREE.Vector2() }, sharp: { value: 1 } });
-  const beamsPass = pass([noise, position, beamsCode], {
+  const beamsPass = pass([noise, zone, position, beamsCode], {
+    tZone: uniforms.tZone, zoneBox: uniforms.zoneBox,
     ...view, fr, sunD: uniforms.sunD, sunC: uniforms.sunC,
     lp: vectors(), ld: vectors(), // lamps: place + strength, direction
-    gy: { value: 0 }, dk0: { value: 0 }, dk1: { value: 0 }, // ground height, dark forest from and to
+    gy: { value: 0 }, // height of the ground
     hasS: { value: 0 }, SM: { value: new THREE.Matrix4() }, sh: { value: null }, // the sun's shadow map
   });
   const mixPass = pass([position, mixCode], {
