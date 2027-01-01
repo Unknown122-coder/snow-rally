@@ -100,6 +100,18 @@ Three rivals less and one ghost more makes it a little faster. On battery the sa
 
 Off is still hard for the clumsy driver. These are still simulations; a person has to confirm them. The speed table above was measured before this rework, which hardly changes what is drawn (fewer trees at the road).
 
+**Second rework, after the second test drive: drifting.** Light barely turned and never slid, Off slid from small corrections. The tyre model was replaced by one made for drifting (`src/core/physics.js`). Same clumsy driver, normal pace, averages of 8 runs, first rework → now:
+
+| | Light | Off |
+|---|---|---|
+| Widest slide in corners | 2–9° → 27–33° | 9–52° → 39–59° |
+| Slide from small taps on a straight, 33 to 89 mph | 2.9–6.7° → 1.6–2.8° | 3.6–6.9° → 2.4–5.3° |
+| Turned after holding a key 0.5 s at 55 mph | 7° → 17° | 14° → 32° |
+| Crashes in a run | 0.8 → 0 | 29.9 → 1.0 |
+| Time | 76.8 s → 75.0 s | 162 s → 81.5 s |
+
+On a flat open surface a held turn settles at 29° (Light) or 38° (Off), and is under 2° half a second to 0.6 s after letting go. The numbers of the first rework above no longer describe the car. Simulated again; a person has to confirm it.
+
 ## Repeat them
 
 ```

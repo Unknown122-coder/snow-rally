@@ -60,7 +60,7 @@ function speedLimits(track, gripAt) {
 }
 
 // Raise this when the car or the scenery changes so much that old best times are no longer fair.
-const EDITION = 2;
+const EDITION = 3;
 
 // A short code that changes when the stage or the edition does, so old runs do not count on a new road.
 function signatureOf(description) {

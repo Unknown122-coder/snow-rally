@@ -1,4 +1,6 @@
-// How a car drives: grip at both ends, slides when it runs out, flies when the road drops away.
+// How a car drives. Steering bends the path of the car; a turn that is held also swings the tail out into a drift,
+// with the nose pointing into the corner. Let go and it straightens by itself. Small corrections do not slide.
+// It flies when the road drops away.
 // Always stepped by the same small time, 120 times a second.
 import { clamp, lerp, smooth } from './math.js';
 import { HALF_WIDTH, ICE } from './stage.js';
@@ -10,8 +12,6 @@ const REAR = 1.23; // metres behind the middle
 const FRONT = -1.27;
 const TOP_SPEED_IN_GEAR = [13, 22, 32, 43, 56, 72]; // metres a second
 
-const POWER_SLIDE = 0.14; // how much grip full gas takes from the rear
-const HANDBRAKE_GRIP = 0.28; // share of the rear grip that the handbrake leaves
 const GRIP = { road: 2, deepSnow: 1.25 }; // in g; ice is a share of it
 const DEEP_SNOW_DRAG = 0.5; // per second
 const HANDBRAKE = 4; // metres a second, per second
@@ -21,12 +21,20 @@ const BRAKES = 9;
 const SPRING = 95;
 const DAMPER = 15;
 
-// How far the front wheels can turn at a speed: what the tyres can use, and a little more.
-export const steeringLimit = (speed) => Math.min(0.5, (2.5 * GRIP.road * GRAVITY) / Math.max(speed, 4) ** 2 + 0.07);
+const TIGHTEST = 6.5; // metres, the smallest circle it can drive
+const DRIFT = { wild: 0.66, calm: 0.42, handbrake: 0.3 }; // radians: the widest drift, and what the handbrake adds
+const DRIFT_FROM = 0.3, DRIFT_FULL = 0.8; // how far the wheel has to be turned for one
+const BUILD = { wild: 2.4, calm: 2, handbrake: 4.5 }; // how fast a drift grows and ends, full drifts a second
+const RECOVER = { wild: 2.4, calm: 3.4 };
+const SCRUB = 5; // what sliding costs, metres a second per second when fully sideways
 
-// Slides wider than this (radians) are pulled straight. The handbrake allows a wide one, but never a spin.
-const WIDEST = { handbrake: 0.55, calm: 0.09, wild: 0.6 };
-const YAW_DAMPING = 2.2;
+const holdAt = (stage, car) => lerp(1, ICE, stage.iceAt(car.x, car.z, car.s, car.d)); // ice also weakens the engine and the brakes
+const deepAt = (stage, car) => (stage.onLake(car.x, car.z) ? 0 : smooth(Math.abs(car.d), HALF_WIDTH - 0.2, HALF_WIDTH + 0.8));
+// With the wheel fully turned, how fast the path of the car bends here, in radians a second.
+export function turnLimit(stage, car) {
+  const grip = lerp(GRIP.road, GRIP.deepSnow, deepAt(stage, car)) * holdAt(stage, car) * GRAVITY;
+  return Math.min(Math.max(car.v, 1) / TIGHTEST, grip / Math.max(car.v, 4));
+}
 
 export function newCar(stage, s, d, speed) {
   const h = stage.track.heading(s);
@@ -39,7 +47,9 @@ export function newCar(stage, s, d, speed) {
     h, turnRate: 0,
     p: 0, pitchRate: 0, // nose up or down
     q: 0, rollRate: 0, // leaning to a side
-    st: 0, // angle of the front wheels
+    steer: 0, // how far the wheel is turned, -1 to 1
+    drift: 0, // how far into a drift, -1 (left) to 1 (right)
+    st: 0, // angle of the front wheels, as they are drawn
     v: speed,
     sl: 0, // slide: angle between where it points and where it goes
     air: 0, // seconds since the wheels left the ground
@@ -82,7 +92,7 @@ function hitSolids(stage, car) {
   }
 }
 
-// input = { throttle: 0..1, brake: 0..1, steer: -1..1, handbrake: 0 or 1, calm: 0..1 how early slides are stopped }
+// input = { throttle: 0..1, brake: 0..1, steer: -1..1, handbrake: 0 or 1, calm: 0..1 smaller drifts that end sooner }
 export function stepCar(stage, car, input, dt) {
   const fx = Math.sin(car.h);
   const fz = -Math.cos(car.h);
@@ -90,7 +100,7 @@ export function stepCar(stage, car, input, dt) {
   const rz = Math.sin(car.h);
   const forward = car.vx * fx + car.vz * fz;
   const sideways = car.vx * rx + car.vz * rz;
-  const { d } = car;
+  const { d } = car, calm = input.calm ?? 0;
 
   const groundUnder = (right, back) => {
     const x = car.x - fx * back + rx * right;
@@ -107,7 +117,7 @@ export function stepCar(stage, car, input, dt) {
   const groundRise = clamp((groundY - car.gy) / dt, -9, 9);
   car.gy = groundY;
 
-  car.st += clamp(input.steer * steeringLimit(forward) - car.st, -2.4 * dt, 2.4 * dt);
+  car.steer += clamp(input.steer - car.steer, -8 * dt, 8 * dt);
 
   const push = Math.max(0, SPRING * (groundY - car.y) + DAMPER * (groundRise - car.vy) + GRAVITY);
   const touching = car.y < groundY + 0.13;
@@ -116,28 +126,32 @@ export function stepCar(stage, car, input, dt) {
   car.hit = 0;
 
   if (touching && push > 0.5) {
-    const deep = stage.onLake(car.x, car.z) ? 0 : smooth(Math.abs(d), HALF_WIDTH - 0.2, HALF_WIDTH + 0.8);
-    const hold = lerp(1, ICE, stage.iceAt(car.x, car.z, car.s, d)); // ice also weakens the engine and the brakes
-    const grip = lerp(GRIP.road, GRIP.deepSnow, deep) * hold * GRAVITY;
-    const speed = Math.max(4, Math.abs(forward));
-    const slipFront = Math.atan2(sideways - FRONT * car.turnRate, speed) - car.st;
-    const slipRear = Math.atan2(sideways - REAR * car.turnRate, speed);
-    const rearGrip = input.handbrake ? HANDBRAKE_GRIP : 1 - POWER_SLIDE * input.throttle; // power and handbrake loosen the rear
-    const forceFront = -grip * 0.5 * Math.tanh(slipFront * 8);
-    const forceRear = -grip * 0.5 * rearGrip * Math.tanh((slipRear * 11) / rearGrip);
-    accelSide = forceFront + forceRear;
-    car.turnRate += ((-FRONT * forceFront - REAR * forceRear) / 1.55 - car.turnRate * YAW_DAMPING) * dt;
+    const deep = deepAt(stage, car), hold = holdAt(stage, car);
+    const speed = Math.hypot(forward, sideways), slide = Math.atan2(sideways, Math.max(4, forward));
+    const rolling = smooth(forward, 2, 6); // below walking pace it just follows its wheels
 
-    const widest = input.handbrake ? WIDEST.handbrake : lerp(WIDEST.wild, WIDEST.calm, input.calm ?? 0);
-    const slide = Math.atan2(sideways, Math.max(4, Math.abs(forward))), excess = Math.max(0, Math.abs(slide) - widest);
-    if (excess > 0) car.turnRate += (Math.sign(slide) * excess * 60 - car.turnRate * 5 * Math.min(1, excess * 8)) * dt;
+    // how far into a drift: it takes a turn that is held, or the handbrake, and ends when the wheel comes back
+    const pull = input.handbrake ? smooth(Math.abs(car.steer), 0.12, 0.5) : smooth(Math.abs(car.steer), DRIFT_FROM, DRIFT_FULL);
+    const wanted = Math.sign(car.steer) * pull * smooth(speed, 5, 11);
+    const growing = wanted * car.drift >= 0 && Math.abs(wanted) > Math.abs(car.drift);
+    const rate = growing ? (input.handbrake ? BUILD.handbrake : lerp(BUILD.wild, BUILD.calm, calm)) : lerp(RECOVER.wild, RECOVER.calm, calm);
+    car.drift += clamp(wanted - car.drift, -rate * dt, rate * dt);
+    const widest = lerp(DRIFT.wild, DRIFT.calm, calm) + input.handbrake * DRIFT.handbrake;
+    const slideTo = -car.drift * Math.abs(car.drift) * widest; // squared: it starts gently
 
-    const pull = 1 - (Math.max(0, forward) / 70) ** 2;
-    accelForward =
-      input.throttle * ENGINE * pull * (forward < 14 ? 0.8 : 1) * hold -
-      clamp(forward / dt, -1, 1) * Math.min(Math.abs(forward) / dt, (input.brake * BRAKES + input.handbrake * HANDBRAKE) * hold) -
-      forward * 0.012 -
-      deep * forward * DEEP_SNOW_DRAG;
+    // the path bends with the wheel; the nose turns with it, and further in or back out to the angle of the drift
+    const bend = car.steer * turnLimit(stage, car) * (1 + 0.25 * input.handbrake);
+    const off = slide - slideTo, tooWide = off * bend < 0 ? smooth(Math.abs(off), 0.05, 0.25) : 0; // then the nose waits for the car
+    const turnTo = lerp((car.steer * forward) / TIGHTEST, bend * (1 - tooWide) + clamp(off, -1, 1) * (6 + 5 * tooWide), rolling);
+    car.turnRate += (turnTo - car.turnRate) * Math.min(1, 14 * dt);
+
+    const drive = input.throttle * ENGINE * (1 - (Math.max(0, forward) / 70) ** 2) * (forward < 14 ? 0.8 : 1) * hold;
+    const brakes = (input.brake * BRAKES + input.handbrake * HANDBRAKE) * hold;
+    const along = drive - speed * 0.012 - deep * speed * DEEP_SNOW_DRAG - SCRUB * hold * Math.abs(Math.sin(slide)) - Math.min(speed / dt, brakes);
+    const stop = clamp(forward / dt, -brakes, brakes);
+    const uf = speed > 0.1 ? forward / speed : 1, us = speed > 0.1 ? sideways / speed : 0;
+    accelForward = lerp(drive - stop - forward * (0.012 + deep * DEEP_SNOW_DRAG), along * uf - bend * speed * us, rolling);
+    accelSide = lerp(clamp(-sideways * 10, -GRIP.road * GRAVITY * hold, GRIP.road * GRAVITY * hold), along * us + bend * speed * uf, rolling);
 
     // the bank beside the road is soft: it slows a car that runs into it, and leans it back towards the road
     const bank = smooth(Math.abs(d), HALF_WIDTH, HALF_WIDTH + 1) * (1 - smooth(Math.abs(d), HALF_WIDTH + 3, HALF_WIDTH + 5)) * deep;
@@ -150,6 +164,7 @@ export function stepCar(stage, car, input, dt) {
     }
   } else {
     car.turnRate *= 1 - 0.3 * dt;
+    car.drift *= 1 - 2 * dt;
   }
 
   car.vx += (fx * accelForward + rx * accelSide) * dt;
@@ -190,6 +205,8 @@ export function stepCar(stage, car, input, dt) {
   car.v = Math.hypot(car.vx, car.vz);
   car.dist += forward * dt;
   car.sl = Math.atan2(sideways, Math.max(4, forward));
+  // the front wheels turn with the steering, and point where the car is going while it slides
+  car.st += (clamp(car.sl * 0.75 + car.steer * (0.07 + 2.2 / Math.max(car.v, 6)), -0.42, 0.42) - car.st) * Math.min(1, 14 * dt);
 
   while (car.gear < 5 && car.v > TOP_SPEED_IN_GEAR[car.gear] * 0.97) car.gear++;
   while (car.gear > 0 && car.v < TOP_SPEED_IN_GEAR[car.gear - 1] * 0.8) car.gear--;

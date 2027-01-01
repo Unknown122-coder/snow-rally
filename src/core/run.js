@@ -13,12 +13,12 @@ const STUCK_AFTER = 3, STUCK_WITHIN = 4; // no more than 4 metres along the road
 
 // Three ways to drive.
 //   full:  it drives the road and brakes for corners; your keys move the car across the road
-//   light: you steer and brake; it eases your steering towards the road, follows gentle bends,
-//          stops slides, and lifts the gas when you are far too fast for the next corner
-//   off:   nothing between you and the car
+//   light: you steer and brake; a key always turns the car. It trims your steering to the corner, lines the car up
+//          with the road when you let go, and lifts the gas when you are far too fast for the next corner
+//   off:   nothing between you and the car, and wider drifts
 export const HELP = {
   full: { calm: 1, lane: 1.9 },
-  light: { calm: 0.85, follow: 0.4, ease: 0.8, lift: 1.05 },
+  light: { calm: 0.7, follow: 0.35, ease: 0.5, least: 0.75, lift: 1.1 },
   off: { calm: 0 },
 };
 
@@ -95,11 +95,13 @@ export class Run {
       input.steer = guide.steer;
       input.throttle = Math.min(input.throttle, guide.throttle);
       input.brake = Math.max(input.brake, guide.brake);
+      if (Math.abs(guide.steer) < 0.3) input.handbrake = 0; // only for corners
     } else if (this.help === 'light') {
-      const guide = pilot(stage, car, car.d * 0.7, car.v).steer, hand = Math.abs(wheel);
-      const own = clamp(guide, -help.follow, help.follow);
-      const eased = lerp(wheel, clamp(guide, -1, 1), guide * wheel > 0 ? help.ease : help.ease * 0.4);
-      input.steer = lerp(own, eased, hand);
+      const guide = pilot(stage, car, car.d * 0.7, car.v).steer;
+      const free = clamp(guide, -help.follow, help.follow); // no key: back in line with the road
+      const trimmed = Math.abs(lerp(wheel, guide * wheel > 0 ? guide : 0, help.ease));
+      const held = Math.sign(wheel) * Math.max(Math.abs(wheel) * help.least, trimmed); // a key: yours, trimmed a little to the corner
+      input.steer = lerp(free, held, Math.abs(wheel));
       if (car.v > stage.speedLimit(car.s + 0.3 * car.v) * help.lift) input.throttle = 0;
     }
     return input;
