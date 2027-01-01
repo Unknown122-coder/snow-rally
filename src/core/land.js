@@ -62,7 +62,7 @@ export function stripWidths(track, grid, map) {
     const free = new Float32Array(track.length + 1);
     for (let i = 0; i <= track.length; i++) {
       let reach = STRIP;
-      for (let a = 5; a <= STRIP / 0.85; a += 0.4) {
+      for (let a = 6; a <= STRIP / 0.85; a += 0.4) {
         const p = track.point(i, side * a);
         const c = Math.round((p.x - grid.x0) / CELL), r = Math.round((p.z - grid.z0) / CELL);
         const other = track.locate(p.x, p.z, map.S[r * grid.cols + c]);
@@ -137,7 +137,7 @@ export function shapeLand({ track, grid, map, roadY, seed, lake }) {
       let base = (sum[k] + OPEN * open) / (weight[k] + OPEN) + 0.35;
       if (lake) base = Math.max(base, lake.y + 0.45 - 30 * smooth(shore, 15, 90)); // the shore stands above the ice
 
-      const drifts = 1.9 * (fbm(x * 0.055 + 5, -z * 0.055, 4) - 0.45) * smooth(a, 4, 14);
+      const drifts = 1.9 * (fbm(x * 0.055 + 5, -z * 0.055, 4) - 0.45) * smooth(a, 5, 15);
       const ripples = 0.1 * (fbm(x * 0.33 - z * 0.07, -z * 0.21, 3) - 0.5);
       const swells = a > 20 ? 5 * (fbm(x * 0.012, 3 - z * 0.012, 3) - 0.5) * smooth(a, 20, 70) * (1 - byLake) : 0;
       const bottom = lake ? smooth(-shore, -4, 9) : 0;

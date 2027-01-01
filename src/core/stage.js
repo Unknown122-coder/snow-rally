@@ -5,7 +5,7 @@ import { buildTrack } from './track.js';
 import { placeRocks, plantTrees, solidThings } from './scenery.js';
 import { country, createGrid, mapRoad, shapeLand, stripWidths } from './land.js';
 
-export const HALF_WIDTH = 3.0; // half the width of the ploughed road
+export const HALF_WIDTH = 4.2; // half the width of the ploughed road
 const GRAVITY = 9.81;
 export const ICE = 0.62; // grip on ice, compared with packed snow
 const SUN_TURN = 0.37, SUN_HEIGHT = (11 * Math.PI) / 180; // radians right of straight ahead, and above the horizon
@@ -60,7 +60,7 @@ function speedLimits(track, gripAt) {
 }
 
 // Raise this when the car or the scenery changes so much that old best times are no longer fair.
-const EDITION = 3;
+const EDITION = 4;
 
 // A short code that changes when the stage or the edition does, so old runs do not count on a new road.
 function signatureOf(description) {
@@ -141,7 +141,7 @@ export function createStage(description) {
     const far = flat ? land.plainAt : land.heightAt;
     if (a >= width) return far(x, z);
     const wall = zone('banks', s, 12);
-    const crown = -0.03 * (Math.min(a, 6) / HALF_WIDTH) ** 2;
+    const crown = -0.03 * (Math.min(a, 2 * HALF_WIDTH) / HALF_WIDTH) ** 2;
     const up = smooth(a, HALF_WIDTH - 0.15, HALF_WIDTH + 0.85 + 0.5 * wall); // climbing onto the bank
     const down = smooth(a, HALF_WIDTH + 0.9 + 1.2 * wall, HALF_WIDTH + 3.4 + 2 * wall); // and off its back
     let y = roadY(s) + crown;
@@ -158,7 +158,7 @@ export function createStage(description) {
       if (up < 1) y += (1 - up) * (0.03 * (fbm(s * 1.1, d * 1.7, 3) - 0.5) + ruts(d, s));
     }
     y = intoLake(y, x, z);
-    const blend = smooth(a, 5, width - 3);
+    const blend = smooth(a, HALF_WIDTH + 2, width - 2.5);
     return blend > 0 ? lerp(y, far(x, z), blend) : y;
   }
 

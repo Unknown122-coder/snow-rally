@@ -9,7 +9,7 @@ export function chaseCamera(stage, poseAt, time) {
   let hx = 0, hz = 0, y = 0;
   for (let i = 0; i < MOMENTS; i++) {
     const p = poseAt(time - i * SPACING);
-    const heading = p.h + p.sl * 0.8;
+    const heading = p.h + p.sl * 0.65;
     hx += Math.sin(heading);
     hz -= Math.cos(heading);
     y += p.gy / MOMENTS;

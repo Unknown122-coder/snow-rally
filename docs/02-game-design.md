@@ -91,12 +91,13 @@ Each stage has a best time per condition. Stage 5 opens at night by default.
 
 ## Driving
 
-- The car drifts, like in Forza Horizon or Need for Speed rather than in a simulator. Steering bends the path of the car. A turn that is held (about half a second) swings the tail out, nose into the corner, front wheels countersteering by themselves. Let go and it is straight again within about half a second. Small taps never slide. The kit's tyre model was replaced for this after the second test drive; its suspension and flight over crests stay.
+- The car drifts, like in Forza Horizon or Need for Speed rather than in a simulator. Steering bends the path of the car. A turn that is held swings the tail out, nose into the corner, front wheels countersteering by themselves: wide in slow corners, little in fast ones. Let go and the tyres bite: the path comes round to where the nose points, in 0.7 to 0.9 s, and the nose hardly moves back. Steering against a slide catches it. Small taps hardly slide. The kit's tyre model was replaced for this; its suspension and flight over crests stay.
+- The road is 8.4 m wide. It was 6 m until the third test drive; a drifting car needs more than half of that.
 - Three surfaces: packed snow on the road (2 g of grip), ice on the lake and on icy stretches (62% of that, for the brakes and the engine too), deep snow off the road (1.25 g, and it slows you down hard).
-- **Assist.** The kit quietly mixes an automatic driver into your steering. We keep that as a setting, and H changes it while driving. Full: it steers and brakes for corners, your keys move the car across the road. Light: you steer and brake, a key always turns the car, it trims your steering a little to the corner, lines the car up with the road when you let go, and lifts the gas when you are far too fast. Drifts up to about 30°. Off: nothing in between, drifts up to about 40°. Default Light.
+- **Assist.** The kit quietly mixes an automatic driver into your steering. We keep that as a setting, and H changes it while driving. Full: it steers and brakes for corners, your keys move the car across the road. Light: you steer, a key always turns the car, it trims your steering a little to the corner, lines the car up with the road when you let go, and lifts the gas and brakes when you are too fast to make the next corner. Drifts up to about 25°. Off: nothing in between, drifts up to about 40°. Default Light.
 - Handbrake on Space, for hairpins: a quicker, wider drift and a tighter turn.
 - Gears change by themselves.
-- Keys are on or off, so the wheel turns towards the key gradually. Snow banks are soft and lean the car back towards the road. Nothing solid stands within 7 m of the middle of the road, more outside corners.
+- Keys are on or off, so the wheel turns towards the key gradually. Snow banks are soft and lean the car back towards the road. Nothing solid stands within 8.5 m of the middle of the road, more outside corners.
 
 ## Controls
 

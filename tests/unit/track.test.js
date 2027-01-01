@@ -49,7 +49,7 @@ describe('ground', () => {
   });
   test('banks stand above the road', () => {
     let higher = 0, all = 0;
-    for (let s = 20; s < 1500; s += 5) for (const d of [-4.2, 4.2]) { all++; if (heightAt(s, d) > heightAt(s, 0) + 0.1) higher++; }
+    for (let s = 20; s < 1500; s += 5) for (const d of [-5.4, 5.4]) { all++; if (heightAt(s, d) > heightAt(s, 0) + 0.1) higher++; }
     expect(higher / all).toBeGreaterThan(0.95);
   });
   test('no seam where the detailed strip meets the land', () => {

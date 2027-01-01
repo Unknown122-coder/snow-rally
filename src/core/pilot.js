@@ -2,6 +2,8 @@
 import { clamp } from './math.js';
 import { turnLimit } from './physics.js';
 
+const NOSE = 0.15; // in a drift it steers by where the car is going, and a little by where it points
+
 // lane = metres right of the middle to aim for, speed = the most it will drive, in metres a second
 // pace = share of the speed a corner allows
 export function pilot(stage, car, lane, speed, pace = 1) {
@@ -11,7 +13,7 @@ export function pilot(stage, car, lane, speed, pace = 1) {
   const ahead = 5 + 0.4 * car.v;
   const aim = track.point(Math.min(car.s + ahead, track.length), lane);
   const dx = aim.x - car.x, dz = aim.z - car.z;
-  const curve = (2 * Math.sin(Math.atan2(dx, -dz) - car.h - car.sl)) / Math.max(3, Math.hypot(dx, dz));
+  const curve = (2 * Math.sin(Math.atan2(dx, -dz) - car.h - car.sl * NOSE)) / Math.max(3, Math.hypot(dx, dz));
 
   const offLane = Math.max(0, Math.abs(lane - car.d) - 1.6);
   const target = Math.min(speed, pace * stage.speedLimit(car.s + 0.12 * car.v)) - Math.min(9, offLane * 5);

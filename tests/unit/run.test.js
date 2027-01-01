@@ -164,18 +164,31 @@ describe('a run', () => {
       expect(pulled.slide).toBeLessThan(widest);
     }
   });
-  test('a held turn drifts, and the car straightens by itself when you let go', () => {
-    for (const [help, least] of [['light', 0.3], ['off', 0.45]]) {
-      const open = { ...stage, solidNear: () => [], onLake: () => true, iceAt: () => 0, surface: () => 0 }; // wide, open and flat
-      const car = newCar(open, 1480, 0, 25);
-      const { calm } = HELP[help], drive = (steer, seconds) => { for (let i = 0; i < seconds * 120; i++) stepCar(open, car, { ...NOTHING, steer, throttle: 1, calm }, 1 / 120); };
+  test('a held turn drifts; let go and the car comes round to where its nose points', () => {
+    const open = { ...stage, solidNear: () => [], onLake: () => true, iceAt: () => 0, surface: () => 0 }; // wide, open and flat
+    for (const [help, least] of [['light', 0.2], ['off', 0.3]]) {
+      const car = newCar(open, 1480, 0, 20), { calm } = HELP[help];
+      const drive = (steer, seconds) => { for (let i = 0; i < seconds * 120; i++) stepCar(open, car, { ...NOTHING, steer, throttle: 1, calm }, 1 / 120); };
       drive(1, 1);
       expect(-car.sl).toBeGreaterThan(least); // the nose points into the corner
-      expect(-car.sl).toBeLessThan(0.75);
-      drive(0, 0.7);
+      expect(-car.sl).toBeLessThan(0.6);
+      drive(0, 0.1);
+      const nose = car.h, path = car.h + car.sl;
+      drive(0, 1);
       expect(Math.abs(car.sl)).toBeLessThan(0.06);
       expect(Math.abs(car.turnRate)).toBeLessThan(0.1);
+      expect(car.h + car.sl - path).toBeGreaterThan(2 * Math.abs(car.h - nose)); // the path moves, the nose hardly
     }
+  });
+  test('steering against a slide catches it, without one to the other side', () => {
+    const open = { ...stage, solidNear: () => [], onLake: () => true, iceAt: () => 0, surface: () => 0 };
+    const car = newCar(open, 1480, 0, 20);
+    const drive = (steer, seconds) => { for (let i = 0; i < seconds * 120; i++) stepCar(open, car, { ...NOTHING, steer, throttle: 1, calm: 0 }, 1 / 120); };
+    drive(1, 1);
+    drive(-1, 0.3);
+    let other = 0;
+    for (let i = 0; i < 120; i++) { drive(0, 1 / 120); other = Math.max(other, car.sl); }
+    expect(other).toBeLessThan(0.1);
   });
   test('small taps on a straight do not slide', () => {
     for (const help of ['light', 'off']) {

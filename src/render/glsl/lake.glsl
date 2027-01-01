@@ -2,7 +2,7 @@
 float s = vS, a = abs(vD);
 vec2 q = vec2(vW.x, -vW.z);
 vec4 t1 = texture2D(tIce, q / 7.0), t2 = texture2D(tIce, q.yx / 23.0 + 0.3);
-float road = 1.0 - smoothstep(2.3, 3.6, a + 0.9 * (fb(q * 0.6) - 0.5)),
+float road = 1.0 - smoothstep(3.5, 4.8, a + 0.9 * (fb(q * 0.6) - 0.5)),
   scuff = road * fb(vec2(vD * 5.0, s * 0.35));
 float drift = smoothstep(0.47, 0.62, fb(q * vec2(0.045, 0.10)) * 0.82 + 0.22 * t1.g + 0.10 * fb(q * 1.3)) * (1.0 - 0.96 * road),
   dust = 0.30 * t1.g * (1.0 - road);

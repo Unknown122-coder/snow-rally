@@ -11,13 +11,14 @@ import snow from './glsl/snow.glsl?raw';
 const LEVELS = [1, 2, 4]; // draw every point, every 2nd, every 4th
 const ROW = 0.36; // metres between the rows of the strip
 const PIECE_ROWS = 200; // 72 m
+const OVERLAP = 0.8; // metres the land reaches under the edge of the strip; less leaves gaps inside a hairpin
 
 const steps = (from, to, step, inclusive = false) => {
   const list = [];
   for (let x = from; inclusive ? x <= to : x < to; x += step) list.push(x);
   return list;
 };
-const ACROSS = [...steps(0, 2.4, 0.075), ...steps(2.4, 6, 0.15), ...steps(6, STRIP, 0.4), STRIP];
+const ACROSS = [...steps(0, 2.4, 0.075), ...steps(2.4, 7.2, 0.16), ...steps(7.2, STRIP, 0.4), STRIP];
 const COLUMNS = [...ACROSS.slice(1).map((x) => -x).reverse(), ...ACROSS];
 
 const snowMaterial = () =>
@@ -89,7 +90,7 @@ function buildStrip(stage, landNormal) {
     right[row * 2 + 1] = rz;
     for (let col = 0; col < cols; col++, k++) {
       const a = Math.abs(COLUMNS[col]), side = Math.sign(COLUMNS[col]);
-      const d = side * (a <= 6 ? a : 6 + ((a - 6) * (reach[side > 0 ? 1 : 0] - 6)) / (STRIP - 6)); // squeezed where there is less room
+      const d = side * (a <= 7.2 ? a : 7.2 + ((a - 7.2) * (reach[side > 0 ? 1 : 0] - 7.2)) / (STRIP - 7.2)); // squeezed where there is less room
       X[k] = x + rx * d;
       Z[k] = z + rz * d;
       D[k] = d;
@@ -185,7 +186,7 @@ function buildLand(stage, landNormal) {
   for (let i = N; i > 0; i--) border.push(N * side + i);
   for (let i = N; i > 0; i--) border.push(i * side);
   const makeIndex = (skip, depth) => {
-    const index = [], hidden = (k) => depth && depth[k] > 0.3;
+    const index = [], hidden = (k) => depth && depth[k] > OVERLAP;
     const add = (a, b, c) => { if (!(hidden(a) && hidden(b) && hidden(c))) index.push(a, b, c); };
     // a big square can have its corners under two arms of a hairpin and open land between them
     const covered = (r, c, size) => {

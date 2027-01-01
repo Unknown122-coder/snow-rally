@@ -1,5 +1,6 @@
 // How a car drives. Steering bends the path of the car; a turn that is held also swings the tail out into a drift,
-// with the nose pointing into the corner. Let go and it straightens by itself. Small corrections do not slide.
+// with the nose pointing into the corner. Let go and the tyres bite: the car comes round to where the nose points,
+// it does not turn back to where it was sliding. Small corrections do not slide.
 // It flies when the road drops away.
 // Always stepped by the same small time, 120 times a second.
 import { clamp, lerp, smooth } from './math.js';
@@ -22,10 +23,12 @@ const SPRING = 95;
 const DAMPER = 15;
 
 const TIGHTEST = 6.5; // metres, the smallest circle it can drive
-const DRIFT = { wild: 0.66, calm: 0.42, handbrake: 0.3 }; // radians: the widest drift, and what the handbrake adds
+const DRIFT = { wild: 0.48, calm: 0.38, handbrake: 0.3 }; // radians: the widest drift, and what the handbrake adds
 const DRIFT_FROM = 0.3, DRIFT_FULL = 0.8; // how far the wheel has to be turned for one
 const BUILD = { wild: 2.4, calm: 2, handbrake: 4.5 }; // how fast a drift grows and ends, full drifts a second
 const RECOVER = { wild: 2.4, calm: 3.4 };
+const FAST = 0.42; // share of the drift that is left at high speed: fast bends need little
+const BITE = 2, SWING_BACK = 1.2, CATCH = 6; // after a drift: how fast the path comes round to the nose, and the nose back to the path; faster when caught
 const SCRUB = 5; // what sliding costs, metres a second per second when fully sideways
 
 const holdAt = (stage, car) => lerp(1, ICE, stage.iceAt(car.x, car.z, car.s, car.d)); // ice also weakens the engine and the brakes
@@ -136,14 +139,19 @@ export function stepCar(stage, car, input, dt) {
     const growing = wanted * car.drift >= 0 && Math.abs(wanted) > Math.abs(car.drift);
     const rate = growing ? (input.handbrake ? BUILD.handbrake : lerp(BUILD.wild, BUILD.calm, calm)) : lerp(RECOVER.wild, RECOVER.calm, calm);
     car.drift += clamp(wanted - car.drift, -rate * dt, rate * dt);
-    const widest = lerp(DRIFT.wild, DRIFT.calm, calm) + input.handbrake * DRIFT.handbrake;
+    const widest = (lerp(DRIFT.wild, DRIFT.calm, calm) + input.handbrake * DRIFT.handbrake) * lerp(1, FAST, smooth(speed, 16, 42))
+      * (0.8 + 0.2 * input.throttle + 0.15 * input.brake); // gas and brakes swing it wider
     const slideTo = -car.drift * Math.abs(car.drift) * widest; // squared: it starts gently
 
-    // the path bends with the wheel; the nose turns with it, and further in or back out to the angle of the drift
-    const bend = car.steer * turnLimit(stage, car) * (1 + 0.25 * input.handbrake);
-    const off = slide - slideTo, tooWide = off * bend < 0 ? smooth(Math.abs(off), 0.05, 0.25) : 0; // then the nose waits for the car
-    const turnTo = lerp((car.steer * forward) / TIGHTEST, bend * (1 - tooWide) + clamp(off, -1, 1) * (6 + 5 * tooWide), rolling);
-    car.turnRate += (turnTo - car.turnRate) * Math.min(1, 14 * dt);
+    // the path bends with the wheel, and the nose turns with it and further in, to the angle of the drift
+    const most = turnLimit(stage, car) * (1 + 0.25 * input.handbrake), steered = car.steer * most;
+    const off = slide - slideTo, over = off * slide > 0; // over: sliding more than the drift asks for
+    // then the tyres pull the path round to the nose, as hard as the grip allows, and the nose hardly moves back
+    const caught = over ? smooth(car.steer * Math.sign(slide), 0.1, 0.6) : 0; // steering against the slide catches it
+    const bend = over ? clamp(steered - clamp(off * BITE, -most, most) * (1 - caught), -1.15 * most, 1.15 * most) : steered;
+    const spinning = smooth(Math.abs(slide), widest + 0.15, widest + 0.45); // knocked far round: then it does
+    const turnTo = lerp((car.steer * forward) / TIGHTEST, steered * (over ? 1 - spinning : 1) + clamp(off, -1, 1) * (over ? Math.max(lerp(SWING_BACK, CATCH, caught), 9 * spinning) : 6), rolling);
+    car.turnRate += (turnTo - car.turnRate) * Math.min(1, 10 * dt); // it has weight: it does not follow at once
 
     const drive = input.throttle * ENGINE * (1 - (Math.max(0, forward) / 70) ** 2) * (forward < 14 ? 0.8 : 1) * hold;
     const brakes = (input.brake * BRAKES + input.handbrake * HANDBRAKE) * hold;
@@ -196,7 +204,7 @@ export function stepCar(stage, car, input, dt) {
     : Math.atan2((frontRight + frontLeft - rearRight - rearLeft) / 2, REAR - FRONT) + accelForward * 0.0022;
   const rollTo = flying
     ? car.q
-    : Math.atan2((rearRight + frontRight - rearLeft - frontLeft) / 2, 2 * WHEEL_SIDE) + accelSide * 0.0035;
+    : Math.atan2((rearRight + frontRight - rearLeft - frontLeft) / 2, 2 * WHEEL_SIDE) + accelSide * 0.005;
   car.pitchRate += ((pitchTo - car.p) * 220 - car.pitchRate * 19 - car.hit * 6) * dt;
   car.p += car.pitchRate * dt;
   car.rollRate += ((rollTo - car.q) * 200 - car.rollRate * 17) * dt;

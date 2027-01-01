@@ -7,7 +7,7 @@ export const TREES = [[11, 0.25], [15.5, 0.185], [7.5, 0.29], [13, 0.225], [17, 
 const NEAR_WIDTH = 62; // metres from the road; beyond that a tree is always a picture
 
 // Metres from the middle of the road that stay free of anything solid: more on the outside of a corner and just after it.
-const CLEAR = 7, RUN_OFF = 5;
+const CLEAR = 8.5, RUN_OFF = 5;
 function clearWidths(track) {
   const widths = [1, -1].map((side) => {
     const list = Float32Array.from(track.K, (k) => RUN_OFF * smooth(-side * k, 0.004, 0.02));
@@ -38,7 +38,7 @@ export function plantTrees(stage) {
     const bare = Math.max(
       zone('view', s, 20), zone('open', s, 20) * 0.6, zone('banks', s, 16) * (sunny ? 1 : 0.5),
       sunny ? avenue : 0, zone('last', s, 24) * 0.72);
-    const a = 5.7 - thick + random() ** 1.7 * 250; // metres from the middle of the road
+    const a = 6.9 - thick + random() ** 1.7 * 250; // metres from the middle of the road
     const chance = random();
     const kind = Math.floor(random() * 6);
     const scale = 0.62 + 0.72 * random();
@@ -48,13 +48,13 @@ export function plantTrees(stage) {
 
     if (a < clear(s, side)) continue;
     const spot = track.point(s, side * a);
-    let density = smooth(fbm(spot.x * 0.022 + 9, -spot.z * 0.022, 3), 0.4, 0.56) * smooth(a, 5.2, 12) + smooth(a, 40, 90) * 0.6;
+    let density = smooth(fbm(spot.x * 0.022 + 9, -spot.z * 0.022, 3), 0.4, 0.56) * smooth(a, 6.4, 13) + smooth(a, 40, 90) * 0.6;
     density = lerp(density, 1, thick * (1 - smooth(a, 40, 70)));
     const clearing = sunny ? smooth(a, 45 + 60 * avenue, 110 + 60 * avenue) : smooth(a, 45, 110);
     density *= 1 - bare * (1 - clearing);
     density *= clamp(1 - side * a * track.K[Math.floor(s)]); // less room on the inside of a corner
     if (chance > density * (a < 60 ? 0.22 + 0.16 * thick : 0.75)) continue;
-    if (a < 3.9 + TREES[kind].height * TREES[kind].slim * scale * 0.92) continue; // branches stay off the road
+    if (a < 5.1 + TREES[kind].height * TREES[kind].slim * scale * 0.92) continue; // branches stay off the road
     if (onLake(side * a, s, 7)) continue;
     const position = stand(s, side * a);
     if (!position) continue;
@@ -67,7 +67,7 @@ export function plantTrees(stage) {
     for (let s = Math.max(0, from - 8), i = 0; s < to; s += 8 + 7 * random(), i++) {
       const kind = [1, 4, 3][i % 3];
       const scale = 0.62 + 0.3 * random();
-      const d = sunSide(s) * (Math.max(clear(s, sunSide(s)), 5.2) + TREES[kind].height * TREES[kind].slim * scale * 0.6 + 2.4 * random());
+      const d = sunSide(s) * (clear(s, sunSide(s)) + TREES[kind].height * TREES[kind].slim * scale * 0.6 + 2.4 * random());
       const position = onLake(d, s, 3) ? null : stand(s, d);
       if (position) near.push({ position, scale, turn: random() * 6.28, tall: random(), kind });
     }
@@ -89,13 +89,13 @@ export function placeRocks(stage) {
   };
   const side = () => (random() < 0.5 ? -1 : 1);
   for (let i = 0; i < 0.35 * track.length; i++) {
-    const s = random() * track.length, a = 4.9 + random() ** 2 * 40;
-    put(i, s, side() * a, 0.35 + 1.7 * random() ** 3 * smooth(a, 5, 9) + 0.25);
+    const s = random() * track.length, a = 6.1 + random() ** 2 * 40;
+    put(i, s, side() * a, 0.35 + 1.7 * random() ** 3 * smooth(a, 6.2, 10.2) + 0.25);
   }
   for (const [from, to] of stage.zones.rocks ?? []) {
     for (let i = 0; i < 1.2 * (to - from); i++) {
-      const s = from + random() * (to - from), a = 5.2 + random() ** 1.5 * 16;
-      put(i, s, side() * a, (0.35 + 1.7 * random() ** 3 * smooth(a, 5, 9) + 0.25) * 1.5);
+      const s = from + random() * (to - from), a = 6.4 + random() ** 1.5 * 16;
+      put(i, s, side() * a, (0.35 + 1.7 * random() ** 3 * smooth(a, 6.2, 10.2) + 0.25) * 1.5);
     }
   }
   return byShape;

@@ -112,6 +112,17 @@ Off is still hard for the clumsy driver. These are still simulations; a person h
 
 On a flat open surface a held turn settles at 29° (Light) or 38° (Off), and is under 2° half a second to 0.6 s after letting go. The numbers of the first rework above no longer describe the car. Simulated again; a person has to confirm it.
 
+**Third rework, after a recording of the third test drive.** It showed the nose swinging back out after a drift, the same wide slide at 100 mph as at 40, corners taken far too fast, and a road too narrow for a drifting car. Now the path comes round to the nose (about 80% path, 20% nose), fast bends need little slide, Light brakes when needed, and the road is 8.4 m wide instead of 6 m. Clumsy driver, averages of 8 runs:
+
+| | Full | Light | Off |
+|---|---|---|---|
+| Crashes, normal pace | 0 | 0 | 4.1 |
+| Crashes, never braking | 0 | 0 | 15.1 |
+| Time, normal pace | 75.1 s | 74.4 s | 87.1 s |
+| Widest slide, fast bends to hairpin | | 10–25° | 18–44° |
+
+The clumsy driver steers a little more by the nose than in the tables above, so its Off numbers are not comparable with them. Frame times were not measured again.
+
 ## Repeat them
 
 ```

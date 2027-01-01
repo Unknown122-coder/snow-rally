@@ -11,11 +11,13 @@ function rnd(s){return()=>(s=(s*16807)%2147483647)/2147483647}
 export function person(help,seed,bold,each=()=>{}){ const q=rnd(seed*7919+13),r=new Run(st); r.help=help; r.restart({countdown:false}); const seen=[]; let key=0,until=0,crash=0,off=0,brake=0,guess=1,last=-99;
   while(!r.finished&&r.time<300){ const c=r.car; seen.push({s:c.s,d:c.d,h:c.h,sl:c.sl,v:c.v,x:c.x,z:c.z}); if(seen.length>40)seen.shift(); const p=seen[Math.max(0,seen.length-31)];
     if(c.s-last>60){guess=bold+0.25*(q()-0.5);last=c.s;}
-    if(r.step>=until){ const a=st.track.point(Math.min(st.track.length,p.s+6+0.75*p.v),0); let e=Math.atan2(a.x-p.x,-(a.z-p.z))-(p.h+p.sl); e=Math.atan2(Math.sin(e),Math.cos(e)); const n=Math.abs(e)>(key?0.03:0.07)?Math.sign(e):0; if(n!==key){key=n;until=r.step+14+Math.floor(q()*10);} }
-    const lim=st.speedLimit(c.s+0.25*c.v)*guess; brake=c.v>lim+2; Object.assign(r.controls,{left:+(key<0),right:+(key>0),gas:+(c.v<lim),brake:+brake}); r.tick(); each(c,r); if(c.crash>3)crash++; if(Math.abs(c.d)>3.8)off++; }
+    if(r.step>=until){ const a=st.track.point(Math.min(st.track.length,p.s+6+0.75*p.v),0); let e=Math.atan2(a.x-p.x,-(a.z-p.z))-(p.h+0.8*p.sl); e=Math.atan2(Math.sin(e),Math.cos(e)); const n=Math.abs(e)>(key?0.03:0.07)?Math.sign(e):0; if(n!==key){key=n;until=r.step+14+Math.floor(q()*10);} }
+    const lim=st.speedLimit(c.s+0.25*c.v)*guess; brake=c.v>lim+2; Object.assign(r.controls,{left:+(key<0),right:+(key>0),gas:+(c.v<lim),brake:+brake}); r.tick(); each(c,r); if(c.crash>3)crash++; if(Math.abs(c.d)>5)off++; }
   return [r.finishTime??300,r.resets,crash,off/120]; }
 console.log('\nPERSON, average of 8: time, resets, crashes, seconds off the road');
 for(const bold of [0.75,1,1.25]) for(const help of ['full','light','off']){ const a=Array.from({length:8},(_,i)=>person(help,i+1,bold)); console.log('pace',bold,help.padEnd(6),[0,1,2,3].map(k=>(a.reduce((t,x)=>t+x[k],0)/8).toFixed(1).padStart(6)).join(' ')); }
+console.log('\nNEVER BRAKES, gas always down:');
+for(const help of ['full','light','off']){ const a=Array.from({length:8},(_,i)=>person(help,i+1,9)); console.log(help.padEnd(17),[0,1,2,3].map(k=>(a.reduce((t,x)=>t+x[k],0)/8).toFixed(1).padStart(6)).join(' ')); }
 // does it drift in corners, and is it straight again on the road after them?
 console.log('\nCORNERS at normal pace, average of 8: widest slide in the corner, and 1 s after its end');
 const bends=d.pieces.map((p,i)=>({...p,from:st.track.pieces[i][0],to:st.track.pieces[i][1]})).filter(p=>p.turn&&p.from>st.start&&p.to<st.finish-60);
