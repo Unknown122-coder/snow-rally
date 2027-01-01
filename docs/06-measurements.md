@@ -72,6 +72,32 @@ Two things M3 has to fix:
 - Crashing is faster than driving well, because a reset gives you 40 mph for free.
 - The kit's steering help does nearly all the work. It needs the lighter setting from 02.
 
+## M3, 2027-01-01: rally rules
+
+**Speed.** Plugged in, production builds, side by side, everything on, 1.3 million pixels. Milliseconds per picture in two runs, and the median difference from M2.
+
+| | M2 | M3 | M3 with the ghost on the road |
+|---|---|---|---|
+| Forest (1420 m) | 25.9, 23.8 | 24.0, 23.0 (-7%, -5%) | 24.7, 23.1 (-4%, -3%) |
+| Just before the lake (1640 m) | 23.8, 23.3 | 21.3, 21.2 (-8%, -9%) | 22.7, 21.6 (-4%, -6%) |
+| On the lake (1672 m) | 20.8, 22.5 | 19.1, 20.2 (-8%, -10%) | 20.5, 20.7 (-3%, -7%) |
+| Dark forest (2060 m) | 29.1, 25.8 | 25.9, 23.9 (-10%, -7%) | 27.4, 24.6 (-6%, -5%) |
+
+Three rivals less and one ghost more makes it a little faster. On battery the same laptop needs about twice as long (41 to 49 ms).
+
+**Handling**, simulated on the test stage. The keyboard driver sees everything 0.2 s late and can only press keys fully. Pace 1 means as fast as the automatic driver takes each corner.
+
+| Driver | Full help | Light | Off |
+|---|---|---|---|
+| Automatic | 75.2 s | | |
+| Keyboard, pace 0.8 | 87.7 s | 87.9 s | 171 s, 9 resets |
+| Keyboard, pace 1.0 | 74.7 s | 74.8 s | 170 s, 8 resets |
+| Keyboard, pace 1.1 | 74.7 s, off the road for 3 s | 83.4 s, 2 resets | 187 s, 9 resets |
+| Gas held, no steering | 124 s, 9 resets | 113 s, 8 resets | 200 s, 26 resets |
+| Brakes for corners, no steering | 94 s, 2 resets | 106 s, 4 resets | 200 s, 26 resets |
+
+So crashing is no longer faster than braking, and with Light help you have to steer. **These are simulations.** No person has judged how it feels. "Off" defeats the simulated driver completely; whether a person can master it is open.
+
 ## Repeat them
 
 ```

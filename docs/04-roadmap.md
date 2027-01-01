@@ -9,7 +9,7 @@ The order is risk first. The curved road is the part most likely to hurt, so it 
 | M0 ✔ | Blueprint | S | Read these documents |
 | M1 ✔ | Baseline | M | Run the kit's game from our own code |
 | M2 ✔ | Curved road | **L** | Drive a stage with a hairpin |
-| M3 | Rally rules | M | Race the clock and your own ghost |
+| M3 ✔ | Rally rules | M | Race the clock and your own ghost |
 | M4 | Co-driver | M | Hear and see the pace notes |
 | M5 | Stages and conditions | L | Pick from five stages, three conditions, chase medals |
 | M6 | Shell and feel | M | Use it like a finished game, with a gamepad |
@@ -36,7 +36,7 @@ The order is risk first. The curved road is the part most likely to hurt, so it 
 
 **Decision point:** passed. The curved road is solid, the fallback is not needed.
 
-## M3 · Rally rules
+## M3 · Rally rules (done 2027-01-01, results in 06)
 
 - Countdown, clock, checkpoints with splits, finish line, result screen.
 - Reset to a standstill. Today it hands you 40 mph, which makes crashing faster than braking (see 06). Solid trees and rocks.

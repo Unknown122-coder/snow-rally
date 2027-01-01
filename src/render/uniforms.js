@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 const vec = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) });
 
-export const CAR_COUNT = 4;
+export const CAR_COUNT = 2; // yours and the ghost
 
 export const uniforms = {
   n: { value: new Float32Array(13) }, // the twelve effects, 0 or 1. n[0] is not used

@@ -31,7 +31,8 @@ What a road can contain: straights, corners of every tightness, hairpins, crests
 - **Checkpoints.** Three or four per stage. Each shows the gap to your best run: green if ahead, red if behind.
 - **Finish.** Cross the line, the car slows by itself, the result appears.
 - **Leaving the road.** Snow banks and deep snow slow you down hard. Trees and rocks near the road are solid: hit one and you stop dead. There is no damage.
-- **Reset.** R puts you back on the road, standing still. No extra penalty: the standing start already costs three to four seconds. The game resets you by itself if you are stuck or more than 25 m from the road.
+- **Start again.** Enter goes back to the start line at any time.
+- **Reset.** R puts you back on the road, standing still. No extra penalty: the standing start already costs three to four seconds. The game resets you by itself if you hold the gas for three seconds without getting anywhere, or are more than 25 m from the road.
 - **Cutting corners.** Not policed by rules. The deep snow and the trees do it.
 
 ## Pace notes
@@ -90,11 +91,11 @@ Each stage has a best time per condition. Stage 5 opens at night by default.
 ## Driving
 
 - The kit's physics stays: grip at the front and rear, slides when grip runs out, flight over crests.
-- Three surfaces: packed snow on the road, ice, deep snow off the road.
-- **Assist.** The kit quietly mixes an automatic driver into your steering. We keep that as a setting: Full (as in the kit), Light, Off. Default Light.
+- Three surfaces: packed snow on the road (1.8 g of grip), ice on the lake and on icy stretches (62% of that, for the brakes and the engine too), deep snow off the road (1.25 g, and it slows you down hard).
+- **Assist.** The kit quietly mixes an automatic driver into your steering. We keep that as a setting: Full (it takes the corners for you), Light (follows gentle bends and stops slides, real corners are yours), Off (for experts). Default Light.
 - Handbrake on Space, for hairpins.
 - Gears change by themselves.
-- Grip in the kit is very high (I worked out about 2 g sideways on packed snow from the physics code). That suits a nearly straight road. It will be retuned once there are corners to judge it on.
+- Keys are on or off, so the wheel turns towards the key gradually. The grip and steering numbers come from simulated drivers (see 06) and still need a person's opinion.
 
 ## Controls
 

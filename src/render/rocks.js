@@ -1,11 +1,10 @@
 // Boulders with snow on their backs, in two levels of detail.
 import * as THREE from 'three';
-import { smooth } from '../core/math.js';
-import { fbm, hash, seededRandom } from '../core/noise.js';
+import { fbm, hash } from '../core/noise.js';
 import { dress } from './material.js';
 import rockCode from './glsl/rock.glsl?raw';
 
-const SHAPES = 4, TILE = 80;
+const TILE = 80;
 
 // A ball cut by nine flat faces, then roughened.
 function boulder(shape, detail) {
@@ -27,31 +26,7 @@ function boulder(shape, detail) {
   return geometry;
 }
 
-function placeRocks(stage) {
-  const { track, lake } = stage;
-  const random = seededRandom(777);
-  const byShape = Array.from({ length: SHAPES }, () => []);
-  const put = (i, s, d, size) => {
-    const turn = random(), p = track.point(s, d), at = stage.locate(p.x, p.z);
-    if (lake && lake.inside(p.x, p.z) > -3) return;
-    if (Math.abs(at.d) < Math.abs(d) - 0.5) return; // too close to another part of the road
-    byShape[i % SHAPES].push({ x: p.x, y: stage.ground(p.x, p.z, at.s, at.d) + size * 0.12, z: p.z, size, turn });
-  };
-  const side = () => (random() < 0.5 ? -1 : 1);
-  for (let i = 0; i < 0.35 * track.length; i++) {
-    const s = random() * track.length, a = 4.9 + random() ** 2 * 40;
-    put(i, s, side() * a, 0.35 + 1.7 * random() ** 3 * smooth(a, 5, 9) + 0.25);
-  }
-  for (const [from, to] of stage.zones.rocks ?? []) {
-    for (let i = 0; i < 1.2 * (to - from); i++) {
-      const s = from + random() * (to - from), a = 5.2 + random() ** 1.5 * 16;
-      put(i, s, side() * a, (0.35 + 1.7 * random() ** 3 * smooth(a, 5, 9) + 0.25) * 1.5);
-    }
-  }
-  return byShape;
-}
-
-export function createRocks(stage) {
+export function createRocks(rocksByShape) {
   const material = dress(new THREE.MeshStandardMaterial({ color: '#8d8c90', roughness: 0.8 }), { key: 'rock', fragment: rockCode });
   const toyMaterial = new THREE.MeshStandardMaterial({ color: '#9aa3ad', roughness: 0.9, flatShading: true });
   const matrix = new THREE.Matrix4(), rotation = new THREE.Quaternion(), euler = new THREE.Euler();
@@ -67,7 +42,7 @@ export function createRocks(stage) {
   };
 
   const real = new THREE.Group(), toy = new THREE.Group(), groups = [];
-  placeRocks(stage).forEach((rocks, shape) => {
+  rocksByShape.forEach((rocks, shape) => {
     toy.add(instances(new THREE.IcosahedronGeometry(1, 1), toyMaterial, rocks));
     const fine = boulder(shape, 24), rough = boulder(shape, 8);
     const tiles = Map.groupBy(rocks, (r) => `${Math.floor(r.x / TILE)},${Math.floor(r.z / TILE)}`);

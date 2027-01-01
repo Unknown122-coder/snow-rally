@@ -27,11 +27,13 @@ src/
   core/      no three.js, no browser. Runs in Node as well.
     noise.js      value noise and fbm, seeded
     track.js      the road line, and finding where a point is on it
-    height.js     the height of the ground anywhere
+    land.js       the height of the land, on a grid
+    stage.js      one stage: road, land, zones, lake, and everything on it
+    scenery.js    where trees and rocks stand, and which are solid
     physics.js    the car (from the kit's drive.js)
     pilot.js      the automatic driver
     notes.js      pace notes from the road shape
-    rules.js      countdown, clock, checkpoints, finish, reset
+    run.js        one run: countdown, clock, checkpoints, finish, reset, steering help
     ghost.js      record, pack and play back a run
     stagegen.js   build a stage from a seed and a description
   render/    three.js only
@@ -91,7 +93,8 @@ The fallback is a z-forward road with much stronger bends (up to about 50 degree
 
 ## Ghost format
 
-- 30 samples a second of position, heading, pitch, roll and steering, packed small. About 60 KB for a two-minute run.
+- 30 samples a second of position, heading, pitch, roll, steering and place on the road, as plain 32-bit numbers. About 160 KB for a two-minute run. Reference ghosts ship as files, so M5 should pack them smaller.
+- A ghost carries a code made from the stage description. When a stage changes, its old ghost no longer counts.
 - Alongside it, the input log (one byte per step, about 15 KB). Not used in version 1. It is there so an online leaderboard could check a time later by re-running it.
 - Player ghosts live in the browser's IndexedDB. Reference ghosts ship as files.
 

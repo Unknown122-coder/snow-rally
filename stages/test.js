@@ -1,5 +1,6 @@
 // The test stage of milestone 2: sweepers, two square corners, a hairpin, a crest, a lake.
 export default {
+  id: 'test',
   name: 'Test stage',
   seed: 3,
   heading: 14,

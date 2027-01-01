@@ -1,5 +1,6 @@
 // Compares the drawing time of several builds. They are open at the same time and take turns every few
 // pictures, so a laptop that speeds up or slows down treats them alike. The first one is the reference.
+// A name that ends in Ghost first finishes the stage once, then drives a little behind its own ghost.
 // Usage: node tools/compare.mjs <name>=<url>@<metres,metres,...> <name>=<url>@<metres,metres,...> ...
 import { openBrowser, openPage } from './lib-drive.mjs';
 
@@ -13,6 +14,10 @@ const browser = await openBrowser();
 for (const build of builds) {
   build.page = (await openPage(browser, build.url, { view: { width: 1520, height: 855 } })).page;
   await build.page.evaluate(() => { window.PLAY.go(); window.PLAY.auto(1); window.__pump(20, 50); });
+  if (!build.name.endsWith('Ghost')) continue;
+  await build.page.evaluate(() => { while (!window.PLAY.state().over) window.PLAY.tick(); window.__pump(3); });
+  await build.page.keyboard.press('KeyR');
+  await build.page.evaluate(() => { const P = window.PLAY; while (P.state().s < 64) P.tick(); P.backOnRoad(); });
 }
 const block = (pictures) => {
   const P = window.PLAY, gl = P.renderer.getContext(), pixel = new Uint8Array(4), times = [];

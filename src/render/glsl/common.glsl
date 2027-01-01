@@ -1,6 +1,6 @@
 // Shared by every surface: values from the game, noise, shade under cars, haze.
 uniform float wa;
-uniform mat4 cars[4];
+uniform mat4 cars[2]; // yours and the ghost; only yours shades the ground
 // 1 near the ground of the dark forest, 0 elsewhere and high above it
 float darkK(vec3 w) {
   vec3 z = zoneAt(w.xz);
@@ -8,22 +8,18 @@ float darkK(vec3 w) {
 }
 // how much sky a car takes away from the ground under and beside it
 float under(vec3 w) {
-  float o = 1.0;
-  for (int i = 0; i < 4; i++) {
-    vec3 l = (cars[i] * vec4(w, 1.0)).xyz;
-    if (abs(l.x) > 3.0 || abs(l.z) > 4.5) continue;
-    float hi = exp(-max(-l.y - 0.10, 0.0) * 3.2);
-    vec2 q = max(abs(l.xz) - vec2(0.62, 1.70), 0.0);
-    float body = exp(-dot(q, q) * 5.5) * hi, wh = 0.0;
-    for (int k = 0; k < 4; k++) {
-      vec2 c = l.xz - vec2(k < 2 ? 0.805 : -0.805, (k == 0 || k == 2) ? 1.23 : -1.27);
-      c.x /= 0.13;
-      c.y /= 0.20;
-      wh = max(wh, exp(-dot(c, c) * 0.9));
-    }
-    o *= (1.0 - 0.80 * body) * (1.0 - 0.75 * wh * hi * hi);
+  vec3 l = (cars[0] * vec4(w, 1.0)).xyz;
+  if (abs(l.x) > 3.0 || abs(l.z) > 4.5) return 1.0;
+  float hi = exp(-max(-l.y - 0.10, 0.0) * 3.2);
+  vec2 q = max(abs(l.xz) - vec2(0.62, 1.70), 0.0);
+  float body = exp(-dot(q, q) * 5.5) * hi, wh = 0.0;
+  for (int k = 0; k < 4; k++) {
+    vec2 c = l.xz - vec2(k < 2 ? 0.805 : -0.805, (k == 0 || k == 2) ? 1.23 : -1.27);
+    c.x /= 0.13;
+    c.y /= 0.20;
+    wh = max(wh, exp(-dot(c, c) * 0.9));
   }
-  return o;
+  return (1.0 - 0.80 * body) * (1.0 - 0.75 * wh * hi * hi);
 }
 uniform float n[13];
 uniform vec3 sunD, sunC, hazeA, hazeB;

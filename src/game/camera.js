@@ -8,7 +8,7 @@ const MOMENTS = 12, SPACING = 0.035; // looks at the last 0.4 seconds
 export function chaseCamera(stage, poseAt, time) {
   let hx = 0, hz = 0, y = 0;
   for (let i = 0; i < MOMENTS; i++) {
-    const p = poseAt(0, time - i * SPACING);
+    const p = poseAt(time - i * SPACING);
     const heading = p.h + p.sl * 0.8;
     hx += Math.sin(heading);
     hz -= Math.cos(heading);
@@ -18,7 +18,7 @@ export function chaseCamera(stage, poseAt, time) {
   hx /= length;
   hz /= length;
 
-  const car = poseAt(0, time);
+  const car = poseAt(time);
   const rush = smooth(car.v, 48, 62); // at high speed it pulls back, opens up and shakes more
   const back = BACK + 0.5 * rush;
   const x = car.x - hx * back, z = car.z - hz * back;

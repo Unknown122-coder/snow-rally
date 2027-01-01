@@ -2,7 +2,7 @@
 
 A stage rally game for the browser: one car, one snow stage, the clock, and a co-driver who reads the road.
 
-Status: **milestone 2 of 7**. The road really turns now, hairpin included. The clock, splits and ghost come next.
+Status: **milestone 3 of 7**. One test stage, the clock with splits, and the ghost of your best run. The co-driver comes next.
 
 ## Run it
 
@@ -13,7 +13,7 @@ npm test               # the game's core, in Node
 npm run test:browser   # the built game in a real browser (Windows, needs a graphics chip)
 ```
 
-Arrow keys or WASD to drive, Space for the handbrake, R to get back on the road, M for sound. Keys 1 to 9, 0, - and = switch the twelve graphics effects, E hides their list.
+Arrow keys or WASD to drive, Space for the handbrake, R to get back on the road (or to drive again after the finish), Enter to start the stage again, M for sound. E shows the list of the twelve graphics effects; keys 1 to 9, 0, - and = switch them.
 
 ## Blueprint
 

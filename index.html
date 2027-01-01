@@ -9,17 +9,33 @@
   </head>
   <body>
     <canvas id="stage"></canvas>
-    <div id="hud"><span id="place">P4</span><span><span id="speed">0</span><small>mph</small></span></div>
-    <div id="effects"></div>
+    <div id="hud">
+      <div id="times"><div id="clock">0:00.00</div><div id="split"></div></div>
+      <div id="way"><b id="other" hidden></b><b id="me"></b></div>
+      <div id="dash"><span id="speed">0</span><small>mph</small><span id="gear">1</span></div>
+      <div id="count"></div>
+    </div>
+    <div id="effects" hidden></div>
     <div id="result" hidden>
-      <div id="result-text"></div>
+     <div class="panel">
+      <div id="result-time"></div>
+      <div id="result-note"></div>
+      <table id="result-splits"></table>
       <button id="again" class="big" type="button">Drive again</button>
+     </div>
     </div>
     <div id="title">
       <h1>Snow Rally</h1>
-      <p>Arrow keys or WASD to drive, Space for the handbrake, R to get back on the road, M for sound.</p>
+      <p id="best"></p>
       <p id="loading" role="status">Loading</p>
       <button id="go" class="big" type="button">Drive</button>
+      <fieldset id="help">
+        <legend>Steering help</legend>
+        <label><input type="radio" name="help" value="full" />Full</label>
+        <label><input type="radio" name="help" value="light" />Light</label>
+        <label><input type="radio" name="help" value="off" />Off</label>
+      </fieldset>
+      <p class="keys">Arrow keys or WASD to drive, Space for the handbrake.<br />R puts you back on the road, Enter starts the stage again, M turns the sound off.</p>
     </div>
     <script type="module" src="/src/main.js"></script>
   </body>

@@ -2,7 +2,7 @@
 uniform sampler2D t, a, v;
 uniform float n[13];
 uniform vec3 me;
-uniform mat4 cars[4];
+uniform mat4 cars[2];
 void main() {
   vec3 c = texture2D(t, uv_).rgb;
   float z = texture2D(tD, uv_).x;
@@ -24,7 +24,7 @@ void main() {
   vec4 f = texture2D(v, uv_);
   c = mix(c, c * f.a + f.rgb, n[10]);
   float isCar = 0.0;
-  if (far < 120.0) for (int i = 0; i < 4; i++) {
+  if (far < 120.0) for (int i = 0; i < 2; i++) {
     vec3 l = (cars[i] * vec4(wp, 1.0)).xyz;
     if (abs(l.x) < 1.0 && l.y > 0.05 && l.y < 1.95 && abs(l.z) < 2.12) isCar = float(i + 1);
   }

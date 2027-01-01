@@ -76,19 +76,19 @@ export function createSpray(lake) {
   }
 
   // Everything one wheel has thrown and that is still in the air.
-  function fromWheel(poseAt, car, wheel, kind, time, far, carVx, carVz) {
+  function fromWheel(poseAt, wheel, kind, time, far, carVx, carVz) {
     const simple = kind === BALL;
     const rule = simple ? { rate: 24 / Math.sqrt(far), life: 0.7, keep: [0.45, 0.35], up: [1.2, 4.0, 1.4], spread: 2.6 } : { ...KINDS[kind], rate: KINDS[kind].rate / far };
     const rear = wheel < 2, side = wheel % 2 ? -1 : 1;
     const rate = rule.rate * DENSITY * (rear ? 1 : 0.45);
     const newest = Math.floor(time * rate);
     for (let i = newest - Math.floor(rule.life * rate); i <= newest; i++) {
-      const id = i * 7 + wheel * 3 + car * 1009 + kind * 511;
+      const id = i * 7 + wheel * 3 + kind * 511;
       const r = (q) => hash(id * 1.37 + q * 17.7);
       const born = (i + 0.3 * r(9)) / rate;
       const seconds = time - born;
       if (seconds < 0 || seconds > Math.min(rule.life, MEMORY)) continue;
-      const p = poseAt(car, born);
+      const p = poseAt(born);
       if (p.y - p.gy > 0.1) continue; // in the air
       if (lake && p.s > lake.from && p.s < lake.to && r(12) > 0.35) continue; // little snow on ice
 
@@ -114,14 +114,14 @@ export function createSpray(lake) {
   }
 
   // The burst when a car lands after a jump.
-  function fromLanding(poseAt, [when, car, hard], time, far, carVx, carVz) {
+  function fromLanding(poseAt, [when, hard], time, far, carVx, carVz) {
     const seconds = time - when;
     if (seconds < 0 || seconds > 1.1) return;
-    const p = poseAt(car, when);
+    const p = poseAt(when);
     const fx = Math.sin(p.h), fz = -Math.cos(p.h), rx = Math.cos(p.h), rz = Math.sin(p.h);
     const count = Math.floor((900 * DENSITY * Math.min(1, hard / 5)) / far);
     for (let i = 0; i < count; i++) {
-      const id = i * 13 + when * 7919 + car;
+      const id = i * 13 + when * 7919;
       const r = (q) => hash(id * 1.71 + q * 13.3);
       const life = 0.55 + 0.5 * r(1);
       if (seconds > life) continue;
@@ -138,21 +138,20 @@ export function createSpray(lake) {
   return {
     object, uniforms: material.uniforms,
     // real = the full snow, otherwise simple white balls
-    update({ poseAt, cars, time, landings, camera, look, real }) {
+    update({ poseAt, time, landings, camera, look, real }) {
       flakes.visible = real;
       balls.visible = !real;
       list = [];
       ballList = [];
       eye = camera;
-      for (let car = 0; car < cars; car++) {
-        const now = poseAt(car, time);
-        if ((now.x - camera.x) * look.x + (now.z - camera.z) * look.z < -6) continue; // behind us
-        const far = Math.max(1, Math.hypot(now.x - camera.x, now.z - camera.z) / 14);
-        const vx = Math.sin(now.h) * now.v, vz = -Math.cos(now.h) * now.v;
+      const now = poseAt(time);
+      const far = Math.max(1, Math.hypot(now.x - camera.x, now.z - camera.z) / 14);
+      const vx = Math.sin(now.h) * now.v, vz = -Math.cos(now.h) * now.v;
+      if ((now.x - camera.x) * look.x + (now.z - camera.z) * look.z > -6) { // not behind us
         for (let wheel = 0; wheel < 4; wheel++) {
-          for (const kind of real ? [POWDER, FLAKE, LUMP] : [BALL]) fromWheel(poseAt, car, wheel, kind, time, far, vx, vz);
+          for (const kind of real ? [POWDER, FLAKE, LUMP] : [BALL]) fromWheel(poseAt, wheel, kind, time, far, vx, vz);
         }
-        if (real) for (const landing of landings) if (landing[1] === car) fromLanding(poseAt, landing, time, far, vx, vz);
+        if (real) for (const landing of landings) fromLanding(poseAt, landing, time, far, vx, vz);
       }
 
       if (real) {

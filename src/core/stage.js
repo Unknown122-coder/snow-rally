@@ -2,10 +2,13 @@
 import { clamp, lerp, smooth } from './math.js';
 import { fbm, noise } from './noise.js';
 import { buildTrack } from './track.js';
+import { placeRocks, plantTrees, solidThings } from './scenery.js';
 import { country, createGrid, mapRoad, shapeLand, stripWidths } from './land.js';
 
 export const HALF_WIDTH = 3.0; // half the width of the ploughed road
 const GRAVITY = 9.81;
+export const ICE = 0.62; // grip on ice, compared with packed snow
+const SUN_TURN = 0.37, SUN_HEIGHT = (11 * Math.PI) / 180; // radians right of straight ahead, and above the horizon
 
 // Averages a list over `reach` steps to both sides.
 function soften(list, reach) {
@@ -48,16 +51,23 @@ function placeLake(track, piece, [from, to], seed) {
 }
 
 // How fast each metre can be driven: the corners set the speed, and braking has to start in time.
-function speedLimits(track) {
-  const CORNER = 1.35 * GRAVITY, BRAKING = 6.5, FASTEST = 62;
-  const limit = Float32Array.from(track.K, (k) => Math.min(FASTEST, Math.sqrt(CORNER / Math.max(Math.abs(k), 1e-5))));
+function speedLimits(track, gripAt) {
+  const CORNER = 1.15 * GRAVITY, BRAKING = 6.5, FASTEST = 62;
+  const limit = Float32Array.from(track.K, (k, s) => Math.min(FASTEST, Math.sqrt((CORNER * gripAt(s)) / Math.max(Math.abs(k), 1e-5))));
   for (let i = track.length; i >= track.length - 25; i--) limit[i] = 0; // the road ends
-  for (let i = track.length - 1; i >= 0; i--) limit[i] = Math.min(limit[i], Math.sqrt(limit[i + 1] ** 2 + 2 * BRAKING));
+  for (let i = track.length - 1; i >= 0; i--) limit[i] = Math.min(limit[i], Math.sqrt(limit[i + 1] ** 2 + 2 * BRAKING * gripAt(i)));
   return limit;
 }
 
+// A short code that changes when the stage does, so an old ghost is not raced on a new road.
+function signatureOf(description) {
+  let code = 7;
+  for (const c of JSON.stringify(description)) code = (Math.imul(code, 31) + c.charCodeAt(0)) | 0;
+  return (code >>> 0).toString(36);
+}
+
 export function createStage(description) {
-  const { name, seed = 1, heading = 0, pieces, start = 60, finishBeforeEnd = 200 } = description;
+  const { id, name, seed = 1, heading = 0, pieces, start = 60, finishBeforeEnd = 200 } = description;
   const track = buildTrack(pieces, heading);
 
   // zones: { dark: [[from, to], ...], ... } from the names written on the pieces
@@ -162,13 +172,26 @@ export function createStage(description) {
     return track.locate(x, z, map.S[r * grid.cols + c]);
   };
 
-  const limits = speedLimits(track);
-  return {
-    name, track, zones, zone, crests, lake, grid, map, land, roadY, stripWidth, ground, surface, locate,
-    flatGround: (x, z, s, d) => nearRoad(x, z, s, d, true),
-    start, finish: track.length - finishBeforeEnd,
-    speedLimit: (s) => limits[clamp(Math.round(s), 0, track.length)],
-    // on the lake, far enough from the shore to have ice under all wheels
-    onIce: (x, z) => !!lake && lake.inside(x, z) > 3,
+  // 1 on ice: the lake, far enough from the shore to have it under all wheels, and icy stretches of road
+  const iceAt = (x, z, s, d) => {
+    if (lake && lake.inside(x, z) > 3) return 1;
+    return Math.abs(d) < HALF_WIDTH + 1 ? zone('ice', s, 12) : 0;
   };
+  const limits = speedLimits(track, (s) => lerp(1, ICE, iceAt(track.X[s], track.Z[s], s, 0)));
+  const finish = track.length - finishBeforeEnd;
+  const sun = { x: Math.sin(SUN_TURN) * Math.cos(SUN_HEIGHT), y: Math.sin(SUN_HEIGHT), z: -Math.cos(SUN_TURN) * Math.cos(SUN_HEIGHT) };
+
+  const stage = {
+    id, name, track, zones, zone, crests, lake, grid, map, land, roadY, stripWidth, ground, surface, locate,
+    flatGround: (x, z, s, d) => nearRoad(x, z, s, d, true),
+    start, finish, sun, sunTurn: SUN_TURN, iceAt,
+    checkpoints: [0.25, 0.5, 0.75].map((k) => Math.round(lerp(start, finish, k))),
+    signature: signatureOf(description),
+    speedLimit: (s) => limits[clamp(Math.round(s), 0, track.length)],
+    onLake: (x, z) => !!lake && lake.inside(x, z) > 3,
+  };
+  stage.trees = plantTrees(stage);
+  stage.rocks = placeRocks(stage);
+  stage.solidNear = solidThings(stage.trees.near, stage.rocks);
+  return stage;
 }

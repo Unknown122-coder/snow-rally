@@ -1,13 +1,13 @@
 // Motion blur along the way each point moved since the last picture.
 uniform sampler2D t;
 uniform float fr, amt;
-uniform mat4 cars[4], cwp[4];
+uniform mat4 cars[2], cwp[2];
 void main() {
   vec3 p = wpos(uv_), q = p;
   vec4 c0 = texture2D(t, uv_);
   float me = floor(c0.a / 100.0);
   if (me > 0.5) {
-    for (int i = 0; i < 4; i++) if (float(i + 1) == me) q = (cwp[i] * (cars[i] * vec4(p, 1.0))).xyz;
+    for (int i = 0; i < 2; i++) if (float(i + 1) == me) q = (cwp[i] * (cars[i] * vec4(p, 1.0))).xyz;
   }
   vec4 c = VP * vec4(p, 1.0), o = pVP * vec4(q, 1.0);
   vec2 vel = (c.xy / c.w - o.xy / o.w) * 0.5 * amt;

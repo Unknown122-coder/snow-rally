@@ -1,7 +1,7 @@
 // How a car drives: grip at both ends, slides when it runs out, flies when the road drops away.
 // Always stepped by the same small time, 120 times a second.
 import { clamp, lerp, smooth } from './math.js';
-import { HALF_WIDTH } from './stage.js';
+import { HALF_WIDTH, ICE } from './stage.js';
 
 export const STEPS_PER_SECOND = 120;
 const GRAVITY = 9.81;
@@ -10,7 +10,12 @@ const REAR = 1.23; // metres behind the middle
 const FRONT = -1.27;
 const TOP_SPEED_IN_GEAR = [13, 22, 32, 43, 56, 72]; // metres a second
 
-const GRIP = { road: 2.1, deepSnow: 1.5, ice: 1.45 }; // in g
+const POWER_SLIDE = 0.14; // how much grip full gas takes from the rear
+const HANDBRAKE_GRIP = 0.12; // share of the rear grip that the handbrake leaves
+const GRIP = { road: 1.8, deepSnow: 1.25 }; // in g; ice is a share of it
+const DEEP_SNOW_DRAG = 0.5; // per second
+const HANDBRAKE = 4; // metres a second, per second
+const BODY = { halfWidth: 0.85, halfLength: 2.05 };
 const ENGINE = 12.5; // metres a second, per second
 const BRAKES = 9;
 const SPRING = 95;
@@ -35,10 +40,42 @@ export function newCar(stage, s, d, speed) {
     sl: 0, // slide: angle between where it points and where it goes
     air: 0, // seconds since the wheels left the ground
     hit: 0, // how hard it landed in this step
+    crash: 0, // how hard it ran into something in this step
     gy: y, // height of the ground under it
     dist: s, // metres rolled, for turning the wheels
-    gear: 3, rpm: 0.6, throttle: 0,
+    gear: 0, rpm: 0.22, throttle: 0,
   };
+}
+
+// Trees and rocks: the car is a box, they are posts. All speed towards the post is lost, and a hit off-centre turns the car.
+function hitSolids(stage, car) {
+  car.crash = 0;
+  for (const post of stage.solidNear(car.x, car.z)) {
+    if (car.y > post.top) continue; // flew over it
+    const fx = Math.sin(car.h), fz = -Math.cos(car.h), rx = -fz, rz = fx;
+    const dx = post.x - car.x, dz = post.z - car.z;
+    const along = dx * fx + dz * fz, across = dx * rx + dz * rz;
+    const nearAlong = clamp(along, -BODY.halfLength, BODY.halfLength), nearAcross = clamp(across, -BODY.halfWidth, BODY.halfWidth);
+    let outAlong = nearAlong - along, outAcross = nearAcross - across, depth;
+    const gap = Math.hypot(outAlong, outAcross);
+    if (gap >= post.radius) continue;
+    if (gap > 1e-6) { outAlong /= gap; outAcross /= gap; depth = post.radius - gap; }
+    else { // the middle of the post is inside the car: leave by the nearest side
+      const side = BODY.halfWidth - Math.abs(across), end = BODY.halfLength - Math.abs(along);
+      outAlong = side < end ? 0 : -Math.sign(along || 1);
+      outAcross = side < end ? -Math.sign(across || 1) : 0;
+      depth = Math.min(side, end) + post.radius;
+    }
+    const nx = fx * outAlong + rx * outAcross, nz = fz * outAlong + rz * outAcross;
+    car.x += nx * depth;
+    car.z += nz * depth;
+    const towards = -(car.vx * nx + car.vz * nz);
+    if (towards <= 0) continue;
+    car.vx = (car.vx + nx * towards) * 0.9;
+    car.vz = (car.vz + nz * towards) * 0.9;
+    car.turnRate = clamp(car.turnRate + (nearAlong * outAcross - nearAcross * outAlong) * towards * 0.12, -3, 3);
+    car.crash = Math.max(car.crash, towards);
+  }
 }
 
 // input = { throttle: 0..1, brake: 0..1, steer: -1..1, handbrake: 0 or 1 }
@@ -75,13 +112,13 @@ export function stepCar(stage, car, input, dt) {
   car.hit = 0;
 
   if (touching && push > 0.5) {
-    const deep = smooth(Math.abs(d), HALF_WIDTH - 0.2, HALF_WIDTH + 0.8);
-    const onIce = stage.onIce(car.x, car.z);
-    const grip = (onIce ? GRIP.ice : lerp(GRIP.road, GRIP.deepSnow, deep)) * GRAVITY;
+    const deep = stage.onLake(car.x, car.z) ? 0 : smooth(Math.abs(d), HALF_WIDTH - 0.2, HALF_WIDTH + 0.8);
+    const hold = lerp(1, ICE, stage.iceAt(car.x, car.z, car.s, d)); // ice also weakens the engine and the brakes
+    const grip = lerp(GRIP.road, GRIP.deepSnow, deep) * hold * GRAVITY;
     const speed = Math.max(4, Math.abs(forward));
     const slipFront = Math.atan2(sideways - FRONT * car.turnRate, speed) - car.st;
     const slipRear = Math.atan2(sideways - REAR * car.turnRate, speed);
-    const rearGrip = input.handbrake ? 0.45 : 1 - 0.22 * input.throttle; // power and handbrake loosen the rear
+    const rearGrip = input.handbrake ? HANDBRAKE_GRIP : 1 - POWER_SLIDE * input.throttle; // power and handbrake loosen the rear
     const forceFront = -grip * 0.5 * Math.tanh(slipFront * 8);
     const forceRear = -grip * 0.5 * rearGrip * Math.tanh((slipRear * 11) / rearGrip);
     accelSide = forceFront + forceRear;
@@ -89,14 +126,10 @@ export function stepCar(stage, car, input, dt) {
 
     const pull = 1 - (Math.max(0, forward) / 70) ** 2;
     accelForward =
-      input.throttle * ENGINE * pull * (forward < 14 ? 0.8 : 1) -
-      input.brake * BRAKES * Math.sign(forward) -
+      input.throttle * ENGINE * pull * (forward < 14 ? 0.8 : 1) * hold -
+      clamp(forward / dt, -1, 1) * Math.min(Math.abs(forward) / dt, (input.brake * BRAKES + input.handbrake * HANDBRAKE) * hold) -
       forward * 0.012 -
-      deep * forward * 0.16;
-    if (Math.abs(d) > 9) { // the field pushes you back towards the road
-      const facing = Math.cos(car.h - stage.track.heading(car.s));
-      accelSide -= Math.sign(d) * (Math.abs(d) - 9) * 4 * facing;
-    }
+      deep * forward * DEEP_SNOW_DRAG;
   } else {
     car.turnRate *= 1 - 0.3 * dt;
   }
@@ -106,6 +139,7 @@ export function stepCar(stage, car, input, dt) {
   car.h += car.turnRate * dt;
   car.x += car.vx * dt;
   car.z += car.vz * dt;
+  hitSolids(stage, car);
   Object.assign(car, stage.track.locate(car.x, car.z, car.s));
 
   if (touching) {

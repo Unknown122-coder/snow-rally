@@ -1,9 +1,8 @@
-// The forest: where trees stand, near trees in full, far trees as flat pictures of the near ones.
+// The forest: near trees in full, far trees as flat pictures of the near ones.
 // Trees are grouped in squares, so whole groups can be left out.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { clamp, lerp, smooth } from '../core/math.js';
-import { fbm, seededRandom } from '../core/noise.js';
+import { TREES } from '../core/scenery.js';
 import { dress } from './material.js';
 import { loadTexture } from './assets.js';
 import { spruceGeometry } from './spruce.js';
@@ -13,69 +12,9 @@ import farTreeCode from './glsl/far-tree.glsl?raw';
 
 const TILE = 80; // near trees are switched between full and flat in squares of this size
 const FAR_TILE = 320;
-const NEAR_WIDTH = 62; // metres from the road; beyond that a tree is always a picture
-const KINDS = [[11, 0.25], [15.5, 0.185], [7.5, 0.29], [13, 0.225], [17, 0.165], [9, 0.215]].map(([height, slim], i) => ({
-  height, slim, geometry: spruceGeometry(i + 1, height, slim),
-}));
+const KINDS = TREES.map(({ height, slim }, i) => ({ height, geometry: spruceGeometry(i + 1, height, slim) }));
 
 const UP = new THREE.Vector3(0, 1, 0);
-
-// Decides where every tree stands. sun = direction to the sun. Returns { near, far }, two lists of trees
-function plant(stage, sun) {
-  const { track, lake, zone } = stage;
-  const random = seededRandom(4242), near = [], far = [];
-  const stand = (s, d) => { // null if this spot belongs to another part of the road
-    const p = track.point(s, d), at = stage.locate(p.x, p.z);
-    if (Math.abs(at.d) < Math.abs(d) - 1) return null;
-    return new THREE.Vector3(p.x, stage.ground(p.x, p.z, at.s, at.d), p.z);
-  };
-  const onLake = (d, s, room) => { const p = track.point(s, d); return !!lake && lake.inside(p.x, p.z) > -room; };
-  const sunSide = (s) => { const h = track.heading(s); return Math.cos(h) * sun.x + Math.sin(h) * sun.z > 0 ? 1 : -1; };
-
-  for (let i = 0; i < 71 * track.length; i++) {
-    const s = random() * track.length;
-    const side = random() < 0.5 ? -1 : 1;
-    const sunny = side === sunSide(s);
-    const avenue = zone('avenue', s, 10);
-    const thick = Math.max(zone('pines', s), zone('dark', s, 20), zone('avenue', s) * (sunny ? 0 : 0.6));
-    const bare = Math.max(
-      zone('view', s, 20), zone('open', s, 20) * 0.6, zone('banks', s, 16) * (sunny ? 1 : 0.5),
-      sunny ? avenue : 0, zone('last', s, 24) * 0.72);
-    const a = 5.7 - thick + random() ** 1.7 * 250; // metres from the middle of the road
-    const chance = random();
-    const kind = Math.floor(random() * 6);
-    const scale = 0.62 + 0.72 * random();
-    const turn = random();
-    const tall = random();
-    if (chance > (a < 60 ? 0.38 : 0.75)) continue; // could never stand, whatever the place
-
-    const spot = track.point(s, side * a);
-    let density = smooth(fbm(spot.x * 0.022 + 9, -spot.z * 0.022, 3), 0.4, 0.56) * smooth(a, 5.2, 12) + smooth(a, 40, 90) * 0.6;
-    density = lerp(density, 1, thick * (1 - smooth(a, 40, 70)));
-    const clearing = sunny ? smooth(a, 45 + 60 * avenue, 110 + 60 * avenue) : smooth(a, 45, 110);
-    density *= 1 - bare * (1 - clearing);
-    density *= clamp(1 - side * a * track.K[Math.floor(s)]); // less room on the inside of a corner
-    if (chance > density * (a < 60 ? 0.22 + 0.16 * thick : 0.75)) continue;
-    if (a < 3.9 + KINDS[kind].height * KINDS[kind].slim * scale * 0.92) continue; // branches stay off the road
-    if (onLake(side * a, s, 7)) continue;
-    const position = stand(s, side * a);
-    if (!position) continue;
-    if (a < NEAR_WIDTH) near.push({ position, scale, turn: turn * 6.28, tall, kind });
-    else far.push({ position, scale: scale * (0.9 + 0.3 * turn), tall, kind });
-  }
-
-  // a loose row on the sun side, for long shadows across the road
-  for (const [from, to] of stage.zones.avenue ?? []) {
-    for (let s = Math.max(0, from - 8), i = 0; s < to; s += 8 + 7 * random(), i++) {
-      const kind = [1, 4, 3][i % 3];
-      const scale = 0.62 + 0.3 * random();
-      const d = sunSide(s) * (5.2 + KINDS[kind].height * KINDS[kind].slim * scale * 0.6 + 2.4 * random());
-      const position = onLake(d, s, 3) ? null : stand(s, d);
-      if (position) near.push({ position, scale, turn: random() * 6.28, tall: random(), kind });
-    }
-  }
-  return { near, far };
-}
 
 const byTile = (list, size) => [...Map.groupBy(list, (t) => `${Math.floor(t.position.x / size)},${Math.floor(t.position.z / size)}`).entries()]
   .map(([key, trees]) => ({ trees, center: key.split(',').map((n) => (Number(n) + 0.5) * size) }));
@@ -142,8 +81,8 @@ function farMaterial(map) {
   });
 }
 
-export async function createForest(renderer, stage, sun) {
-  const { near, far: distant } = plant(stage, sun);
+export async function createForest(renderer, trees) {
+  const { near, far: distant } = trees;
   const { needles, bark } = await nearMaterials();
   const far = farMaterial(photographTrees(renderer, needles));
 
@@ -159,19 +98,18 @@ export async function createForest(renderer, stage, sun) {
   const farCone = new THREE.ConeGeometry(2.6, 11, 7).translate(0, 5.6, 0);
   const cardGeometry = new THREE.PlaneGeometry(9, 18).translate(0, 9, 0);
 
-  const matrix = new THREE.Matrix4(), turn = new THREE.Quaternion(), size = new THREE.Vector3();
+  const matrix = new THREE.Matrix4(), turn = new THREE.Quaternion(), size = new THREE.Vector3(), at = new THREE.Vector3();
   const instances = (geometry, material, trees, matrixOf) => {
     const mesh = new THREE.InstancedMesh(geometry, material, trees.length);
     trees.forEach((tree, i) => mesh.setMatrixAt(i, matrixOf(tree)));
     mesh.computeBoundingSphere();
     return mesh;
   };
-  const treeMatrix = (t) => matrix.compose(t.position, turn.setFromAxisAngle(UP, t.turn), size.set(t.scale, t.scale * (0.92 + 0.2 * t.tall), t.scale));
-  const coneMatrix = (t) => matrix.compose(t.position, turn.identity(), size.setScalar(t.scale));
+  const treeMatrix = (t) => matrix.compose(at.copy(t.position), turn.setFromAxisAngle(UP, t.turn), size.set(t.scale, t.scale * (0.92 + 0.2 * t.tall), t.scale));
+  const coneMatrix = (t) => matrix.compose(at.copy(t.position), turn.identity(), size.setScalar(t.scale));
   const cardMatrix = (t) => {
-    const p = t.position.clone();
-    p.y -= 0.3;
-    return matrix.compose(p, turn.identity(), size.setScalar(t.scale));
+    at.copy(t.position).y -= 0.3;
+    return matrix.compose(at, turn.identity(), size.setScalar(t.scale));
   };
   const cards = (trees) => {
     const geometry = cardGeometry.clone();

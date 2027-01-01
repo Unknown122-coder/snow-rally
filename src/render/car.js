@@ -1,5 +1,6 @@
 // The car: model, paint, dirt and snow on it, lamps.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clamp } from '../core/math.js';
 import { assetUrl } from './assets.js';
@@ -10,8 +11,8 @@ import rubberCode from './glsl/car-rubber.glsl?raw';
 
 export const WHEEL = { radius: 0.335, side: 0.805, rear: 1.23, front: -1.27 };
 
-const PAINTS = ['#ff8412', '#1c6fb8', '#d7dbe0', '#12806a'];
-const NUMBERS = ['56', '17', '08', '31'];
+const PAINT = '#ff8412';
+const START_NUMBER = 'n56';
 
 // dirt = how much snow and dirt sticks (null: none), reflect = stronger reflections under the plain sky
 const PARTS = {
@@ -36,10 +37,10 @@ const PARTS = {
 const CLEAN = 'float cake = 0.0, dust = 0.0;';
 const isNumber = (name) => /^n\d+$/.test(name);
 
-function partMaterial(name, paint) {
+function partMaterial(name) {
   const part = PARTS[name];
   const { roughness, dirt = 0.42, extra = '', ior = 1.5 } = part;
-  const material = new THREE.MeshPhysicalMaterial({ color: part.color ?? paint, roughness: 0.5, clearcoatRoughness: 0.1, ior });
+  const material = new THREE.MeshPhysicalMaterial({ color: part.color ?? PAINT, roughness: 0.5, clearcoatRoughness: 0.1, ior });
   material.userData = { part, uniforms: { rT: { value: roughness } } };
   const surface = part.code ?? (dirt === null ? CLEAN : `#define CAKE ${dirt.toFixed(2)}\n${dirtCode}`);
   return dress(material, {
@@ -59,28 +60,16 @@ export async function loadCarParts() {
   return parts;
 }
 
-export function createCar(parts, id) {
+// Body and wheels in one group that can be put where a pose says. Each of them is a list of meshes.
+function assemble(body, wheelMeshes) {
   const root = new THREE.Group();
   root.matrixAutoUpdate = false;
-  const materials = {};
-  const meshesOf = (group) => Object.keys(parts)
-    .map((key) => ({ key, group: key.split('_')[0], name: key.split('_')[1] }))
-    .filter((p) => p.group === group && (!isNumber(p.name) || p.name === `n${NUMBERS[id]}`))
-    .map(({ key, name }) => {
-      const kind = isNumber(name) ? 'number' : name;
-      materials[kind] ??= partMaterial(kind, PAINTS[id]);
-      const mesh = new THREE.Mesh(parts[key], materials[kind]);
-      mesh.castShadow = kind !== 'glass';
-      mesh.receiveShadow = true;
-      return mesh;
-    });
-
-  root.add(...meshesOf('car'));
+  root.add(...body);
   const wheels = [];
   for (const z of [WHEEL.rear, WHEEL.front]) {
     for (const side of [1, -1]) {
       const wheel = new THREE.Group(), spin = new THREE.Group(), tyre = new THREE.Group();
-      tyre.add(...meshesOf('wheel'));
+      tyre.add(...wheelMeshes());
       tyre.rotation.z = (-side * Math.PI) / 2;
       spin.add(tyre);
       wheel.add(spin);
@@ -94,7 +83,6 @@ export function createCar(parts, id) {
   const euler = new THREE.Euler();
   return {
     root,
-    // puts the car where the race says it is
     place(pose) {
       root.matrix.makeRotationFromEuler(euler.set(pose.p, -pose.h, pose.q, 'YXZ'));
       root.matrix.setPosition(pose.x, pose.y - 0.012, pose.z);
@@ -106,6 +94,26 @@ export function createCar(parts, id) {
       }
       root.updateMatrixWorld(true);
     },
+  };
+}
+
+// The parts of 'car' or 'wheel', without the start numbers of the kit's other cars.
+const partsOf = (parts, group) => Object.keys(parts)
+  .map((key) => ({ key, group: key.split('_')[0], name: key.split('_')[1] }))
+  .filter((p) => p.group === group && (!isNumber(p.name) || p.name === START_NUMBER));
+
+export function createCar(parts) {
+  const materials = {};
+  const meshesOf = (group) => partsOf(parts, group).map(({ key, name }) => {
+    const kind = isNumber(name) ? 'number' : name;
+    materials[kind] ??= partMaterial(kind);
+    const mesh = new THREE.Mesh(parts[key], materials[kind]);
+    mesh.castShadow = kind !== 'glass';
+    mesh.receiveShadow = true;
+    return mesh;
+  });
+  return {
+    ...assemble(meshesOf('car'), () => meshesOf('wheel')),
     updateEffects() {
       const n = uniforms.n.value;
       for (const material of Object.values(materials)) {
@@ -114,6 +122,52 @@ export function createCar(parts, id) {
         material.clearcoat = n[FX.roughness] ? clearcoat : 0;
         material.envMapIntensity = n[FX.roughness] && !n[FX.sky] ? reflect : 1;
       }
+    },
+  };
+}
+
+// The see-through car of your best run. First only its depth is drawn, so its insides do not show through.
+export function createGhost(parts) {
+  const shell = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { strength: { value: 0 } },
+    vertexShader: `
+      varying vec3 side, toC;
+      void main() {
+        vec4 w = modelMatrix * vec4(position, 1.0);
+        side = mat3(modelMatrix) * normal;
+        toC = cameraPosition - w.xyz;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform float strength;
+      varying vec3 side, toC;
+      void main() {
+        float edge = pow(1.0 - abs(dot(normalize(side), normalize(toC))), 2.0);
+        gl_FragColor = vec4(mix(vec3(0.05, 0.9, 3.2), vec3(0.8, 3.4, 7.0), edge), strength * (0.45 + 0.5 * edge));
+      }`,
+  });
+  // pushed back a little, or rounding would make the second drawing lose against the first
+  const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 8 });
+  const merged = (group) => mergeGeometries(partsOf(parts, group).map(({ key }) => {
+    const plain = new THREE.BufferGeometry(), whole = parts[key].index ? parts[key].toNonIndexed() : parts[key];
+    for (const name of ['position', 'normal']) plain.setAttribute(name, whole.getAttribute(name));
+    return plain;
+  }));
+  const twice = (geometry) => [depthOnly, shell].map((material, i) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.renderOrder = 1 + i;
+    return mesh;
+  });
+  const wheel = merged('wheel');
+  const car = assemble(twice(merged('car')), () => twice(wheel));
+  return {
+    ...car,
+    // strength = 0 (gone) to 1
+    show(strength) {
+      shell.uniforms.strength.value = strength;
+      car.root.visible = strength > 0.02;
+      return car.root.visible;
     },
   };
 }

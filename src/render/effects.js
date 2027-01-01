@@ -14,7 +14,7 @@ import brightCode from './glsl/fx-bright.glsl?raw';
 import filmCode from './glsl/fx-film.glsl?raw';
 
 const VERTEX = 'varying vec2 uv_; void main() { uv_ = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-const LAMPS = CAR_COUNT * 2;
+const LAMPS = 2; // the ghost drives without lights
 
 export function createEffects(renderer, width, height) {
   const targets = [], materials = [];
