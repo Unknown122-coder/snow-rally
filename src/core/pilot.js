@@ -3,7 +3,8 @@ import { clamp } from './math.js';
 import { steeringLimit } from './physics.js';
 
 // lane = metres right of the middle to aim for, speed = the most it will drive, in metres a second
-export function pilot(stage, car, lane, speed) {
+// pace = share of the speed a corner allows
+export function pilot(stage, car, lane, speed, pace = 1) {
   if (car.air > 0.04) return { steer: clamp(-car.sl * 1.5, -1, 1), catchSlide: 0, throttle: 0.7, brake: 0, handbrake: 0 };
 
   const { track } = stage;
@@ -13,7 +14,7 @@ export function pilot(stage, car, lane, speed) {
   const curve = (2 * Math.sin(Math.atan2(dx, -dz) - car.h - car.sl)) / Math.max(3, Math.hypot(dx, dz));
 
   const offLane = Math.max(0, Math.abs(lane - car.d) - 1.6);
-  const target = Math.min(speed, stage.speedLimit(car.s + 0.12 * car.v)) - Math.min(9, offLane * 5);
+  const target = Math.min(speed, pace * stage.speedLimit(car.s + 0.12 * car.v)) - Math.min(9, offLane * 5);
   const catchSlide = Math.abs(car.sl) > 0.14 ? car.sl * 0.6 : 0;
   const steer = curve * 2.5 * 1.3 + (curve * car.v - car.turnRate) * 0.12 + catchSlide;
 

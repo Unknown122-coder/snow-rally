@@ -11,8 +11,8 @@ const FRONT = -1.27;
 const TOP_SPEED_IN_GEAR = [13, 22, 32, 43, 56, 72]; // metres a second
 
 const POWER_SLIDE = 0.14; // how much grip full gas takes from the rear
-const HANDBRAKE_GRIP = 0.12; // share of the rear grip that the handbrake leaves
-const GRIP = { road: 1.8, deepSnow: 1.25 }; // in g; ice is a share of it
+const HANDBRAKE_GRIP = 0.28; // share of the rear grip that the handbrake leaves
+const GRIP = { road: 2, deepSnow: 1.25 }; // in g; ice is a share of it
 const DEEP_SNOW_DRAG = 0.5; // per second
 const HANDBRAKE = 4; // metres a second, per second
 const BODY = { halfWidth: 0.85, halfLength: 2.05 };
@@ -21,8 +21,12 @@ const BRAKES = 9;
 const SPRING = 95;
 const DAMPER = 15;
 
-// How far the front wheels can turn at a speed.
-export const steeringLimit = (speed) => lerp(0.5, 0.11, smooth(speed, 5, 45));
+// How far the front wheels can turn at a speed: what the tyres can use, and a little more.
+export const steeringLimit = (speed) => Math.min(0.5, (2.5 * GRIP.road * GRAVITY) / Math.max(speed, 4) ** 2 + 0.07);
+
+// Slides wider than this (radians) are pulled straight. The handbrake allows a wide one, but never a spin.
+const WIDEST = { handbrake: 0.55, calm: 0.09, wild: 0.6 };
+const YAW_DAMPING = 2.2;
 
 export function newCar(stage, s, d, speed) {
   const h = stage.track.heading(s);
@@ -78,7 +82,7 @@ function hitSolids(stage, car) {
   }
 }
 
-// input = { throttle: 0..1, brake: 0..1, steer: -1..1, handbrake: 0 or 1 }
+// input = { throttle: 0..1, brake: 0..1, steer: -1..1, handbrake: 0 or 1, calm: 0..1 how early slides are stopped }
 export function stepCar(stage, car, input, dt) {
   const fx = Math.sin(car.h);
   const fz = -Math.cos(car.h);
@@ -122,7 +126,11 @@ export function stepCar(stage, car, input, dt) {
     const forceFront = -grip * 0.5 * Math.tanh(slipFront * 8);
     const forceRear = -grip * 0.5 * rearGrip * Math.tanh((slipRear * 11) / rearGrip);
     accelSide = forceFront + forceRear;
-    car.turnRate += ((-FRONT * forceFront - REAR * forceRear) / 1.55 - car.turnRate * 1.1) * dt;
+    car.turnRate += ((-FRONT * forceFront - REAR * forceRear) / 1.55 - car.turnRate * YAW_DAMPING) * dt;
+
+    const widest = input.handbrake ? WIDEST.handbrake : lerp(WIDEST.wild, WIDEST.calm, input.calm ?? 0);
+    const slide = Math.atan2(sideways, Math.max(4, Math.abs(forward))), excess = Math.max(0, Math.abs(slide) - widest);
+    if (excess > 0) car.turnRate += (Math.sign(slide) * excess * 60 - car.turnRate * 5 * Math.min(1, excess * 8)) * dt;
 
     const pull = 1 - (Math.max(0, forward) / 70) ** 2;
     accelForward =
@@ -130,6 +138,16 @@ export function stepCar(stage, car, input, dt) {
       clamp(forward / dt, -1, 1) * Math.min(Math.abs(forward) / dt, (input.brake * BRAKES + input.handbrake * HANDBRAKE) * hold) -
       forward * 0.012 -
       deep * forward * DEEP_SNOW_DRAG;
+
+    // the bank beside the road is soft: it slows a car that runs into it, and leans it back towards the road
+    const bank = smooth(Math.abs(d), HALF_WIDTH, HALF_WIDTH + 1) * (1 - smooth(Math.abs(d), HALF_WIDTH + 3, HALF_WIDTH + 5)) * deep;
+    if (bank > 0) {
+      const turn = car.h - stage.track.heading(car.s), side = Math.sign(d);
+      const outwards = side * (forward * Math.sin(turn) + sideways * Math.cos(turn));
+      const push = -side * bank * (Math.max(0, outwards) * 4 + 3);
+      accelSide += push * Math.cos(turn);
+      accelForward += push * Math.sin(turn);
+    }
   } else {
     car.turnRate *= 1 - 0.3 * dt;
   }

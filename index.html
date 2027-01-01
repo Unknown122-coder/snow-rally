@@ -10,10 +10,11 @@
   <body>
     <canvas id="stage"></canvas>
     <div id="hud">
-      <div id="times"><div id="clock">0:00.00</div><div id="split"></div></div>
+      <div id="times"><div id="clock">0:00.00</div><div id="split"></div><div id="lead"></div></div>
       <div id="way"><b id="other" hidden></b><b id="me"></b></div>
       <div id="dash"><span id="speed">0</span><small>mph</small><span id="gear">1</span></div>
       <div id="count"></div>
+      <div id="message" role="status"></div>
     </div>
     <div id="effects" hidden></div>
     <div id="result" hidden>
@@ -31,11 +32,11 @@
       <button id="go" class="big" type="button">Drive</button>
       <fieldset id="help">
         <legend>Steering help</legend>
-        <label><input type="radio" name="help" value="full" />Full</label>
-        <label><input type="radio" name="help" value="light" />Light</label>
-        <label><input type="radio" name="help" value="off" />Off</label>
+        <label><input type="radio" name="help" value="full" />Full: steers and brakes</label>
+        <label><input type="radio" name="help" value="light" />Light: you steer, it assists</label>
+        <label><input type="radio" name="help" value="off" />Off: all yours</label>
       </fieldset>
-      <p class="keys">Arrow keys or WASD to drive, Space for the handbrake.<br />R puts you back on the road, Enter starts the stage again, M turns the sound off.</p>
+      <p class="keys">Arrow keys or WASD to drive, Space for the handbrake.<br />R puts you back on the road, Enter starts the stage again.<br />H changes the steering help while driving, M turns the sound off.</p>
     </div>
     <script type="module" src="/src/main.js"></script>
   </body>

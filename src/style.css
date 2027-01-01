@@ -41,6 +41,8 @@ button:focus-visible { outline: 3px solid #ffb057; outline-offset: 2px; }
 #times { position: absolute; top: 20px; left: 52px; padding: 8px 14px; border-radius: 10px; background: rgb(14 24 44 / 0.55); line-height: 1.1; }
 #clock { font-size: 40px; }
 #split { font-size: 28px; }
+#lead { font-size: 16px; font-weight: 600; margin-top: 4px; }
+#message { position: absolute; bottom: 28px; left: 0; right: 0; text-align: center; font-size: 22px; }
 #dash { position: absolute; right: 28px; bottom: 20px; display: flex; align-items: baseline; gap: 8px; line-height: 1; }
 #speed { font-size: 64px; }
 #dash small { font-size: 18px; font-weight: 600; }

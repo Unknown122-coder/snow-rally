@@ -59,9 +59,12 @@ function speedLimits(track, gripAt) {
   return limit;
 }
 
-// A short code that changes when the stage does, so an old ghost is not raced on a new road.
+// Raise this when the car or the scenery changes so much that old best times are no longer fair.
+const EDITION = 2;
+
+// A short code that changes when the stage or the edition does, so old runs do not count on a new road.
 function signatureOf(description) {
-  let code = 7;
+  let code = EDITION;
   for (const c of JSON.stringify(description)) code = (Math.imul(code, 31) + c.charCodeAt(0)) | 0;
   return (code >>> 0).toString(36);
 }

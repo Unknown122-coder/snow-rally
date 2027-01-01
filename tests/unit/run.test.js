@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import { createStage } from '../../src/core/stage.js';
 import { newCar, stepCar } from '../../src/core/physics.js';
-import { Run } from '../../src/core/run.js';
+import { Run, paceCar } from '../../src/core/run.js';
 import { playBack } from '../../src/core/ghost.js';
 import description from '../../stages/test.js';
 
@@ -41,7 +41,7 @@ describe('physics', () => {
       for (let i = 0; i < 120; i++) stepCar(open, car, { steer: 1, throttle: 0.3, brake: 0, handbrake: i < 42 ? handbrake : 0 }, 1 / 120);
       return car.h - h;
     };
-    expect(turned(1)).toBeGreaterThan(turned(0) * 1.15);
+    expect(turned(1)).toBeGreaterThan(turned(0) * 1.05);
   });
 });
 
@@ -140,8 +140,42 @@ describe('a run', () => {
     expect(run.resets).toBeGreaterThan(0);
     expect(tick(start(() => {}, { countdown: false }), 20).resets).toBe(0);
   });
-  test('crashing is never faster than braking', () => {
-    for (const help of ['full', 'light', 'off']) {
+  // holds the right key for a second, on a straight without trees
+  const hold = (help, controls) => {
+    const run = start((r) => { r.help = help; r.stage = { ...stage, solidNear: () => [] }; }, { countdown: false });
+    Object.assign(run.car, newCar(stage, 1480, 0, 25));
+    Object.assign(run.controls, { right: 1, ...controls });
+    const { h } = run.car;
+    let slide = 0;
+    for (let i = 0; i < 120; i++) { run.tick(); slide = Math.max(slide, Math.abs(run.car.sl)); }
+    return { turned: run.car.h - h, slide, aside: run.car.d };
+  };
+  test('the three kinds of help really differ', () => {
+    const [full, light, off] = ['full', 'light', 'off'].map((help) => hold(help, { gas: 1 }));
+    expect(full.aside).toBeLessThan(2.2); // stays on the road by itself
+    expect(light.turned).toBeGreaterThan(full.turned + 0.1);
+    expect(off.turned).toBeGreaterThan(light.turned + 0.08);
+    expect(off.slide).toBeGreaterThan(light.slide * 1.5);
+  });
+  test('the handbrake turns the car but does not spin it', () => {
+    for (const [help, widest] of [['light', 0.5], ['off', 0.9]]) { // 29 and 52 degrees
+      const pulled = hold(help, { handbrake: 1 });
+      expect(pulled.turned).toBeGreaterThan(hold(help, { gas: 1 }).turned);
+      expect(pulled.slide).toBeLessThan(widest);
+    }
+  });
+  test('full help keeps you on the road whatever you press', () => {
+    const run = toTheEnd(start((r) => { r.help = 'full'; r.controls.gas = 1; }), (r) => { r.controls.left = +(r.step % 700 < 300); r.controls.right = +(r.step % 500 > 350); });
+    expect(run.finished).toBe(true);
+    expect(run.resets).toBe(0);
+  });
+  test('the pace car finishes cleanly, slower than the automatic driver can', () => {
+    const pace = paceCar(stage);
+    expect(pace.resets).toBe(0);
+    expect(pace.time).toBeGreaterThan(first.finishTime + 4);
+  });
+  test('without full help, crashing is never faster than braking', () => {
+    for (const help of ['light', 'off']) {
       const run = toTheEnd(start((r) => { r.help = help; r.controls.gas = 1; }));
       expect(run.finishTime ?? 999).toBeGreaterThan(first.finishTime * 1.25);
     }

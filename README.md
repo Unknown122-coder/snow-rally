@@ -13,7 +13,7 @@ npm test               # the game's core, in Node
 npm run test:browser   # the built game in a real browser (Windows, needs a graphics chip)
 ```
 
-Arrow keys or WASD to drive, Space for the handbrake, R to get back on the road (or to drive again after the finish), Enter to start the stage again, M for sound. E shows the list of the twelve graphics effects; keys 1 to 9, 0, - and = switch them.
+Arrow keys or WASD to drive, Space for the handbrake, R to get back on the road (or to drive again after the finish), Enter to start the stage again, H to change the steering help, M for sound. E shows the list of the twelve graphics effects; keys 1 to 9, 0, - and = switch them.
 
 ## Blueprint
 

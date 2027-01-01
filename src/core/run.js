@@ -3,7 +3,7 @@
 import { STEPS_PER_SECOND, newCar, stepCar } from './physics.js';
 import { pilot } from './pilot.js';
 import { Recorder, playBack } from './ghost.js';
-import { clamp } from './math.js';
+import { clamp, lerp } from './math.js';
 
 const DT = 1 / STEPS_PER_SECOND;
 const REMEMBER = 512; // steps, a little over four seconds
@@ -11,13 +11,15 @@ const COUNTDOWN = 3; // seconds
 const TOO_FAR = 25; // metres from the road
 const STUCK_AFTER = 3, STUCK_WITHIN = 4; // no more than 4 metres along the road in 3 seconds
 
-// How much the automatic driver helps with the steering.
-//   guide = the most it steers by itself, catches = how well it stops slides,
-//   mix = how much of that stays while you steer, yours = how far your own steering goes
+// Three ways to drive.
+//   full:  it drives the road and brakes for corners; your keys move the car across the road
+//   light: you steer and brake; it eases your steering towards the road, follows gentle bends,
+//          stops slides, and lifts the gas when you are far too fast for the next corner
+//   off:   nothing between you and the car
 export const HELP = {
-  full: { guide: 1, catches: 1, mix: 0.45, yours: 0.62 },
-  light: { guide: 0.35, catches: 0.9, mix: 0.7, yours: 0.85 },
-  off: { guide: 0, catches: 0, mix: 0, yours: 0.6 },
+  full: { calm: 1, lane: 1.9 },
+  light: { calm: 0.85, follow: 0.4, ease: 0.8, lift: 1.05 },
+  off: { calm: 0 },
 };
 
 // Keys are on or off, a steering wheel is not: it turns towards the key, and back faster. Full turns a second.
@@ -34,6 +36,7 @@ export class Run {
     this.controls = { left: 0, right: 0, gas: 0, brake: 0, handbrake: 0 };
     this.help = 'light';
     this.autopilot = false; // the computer drives
+    this.pace = 1; // and how fast it dares to take corners
     this.best = null; // the run to beat: { time, splits, samples, ... }
     this.ghost = null;
     this.restart();
@@ -56,6 +59,12 @@ export class Run {
     this.watch = { step: this.go, s: this.car.s };
   }
 
+  // How many metres the ghost is ahead of you, negative when it is behind. null: no ghost
+  get ghostLead() {
+    const ghost = this.ghostAt(this.time);
+    return ghost && ghost.s - this.car.s;
+  }
+
   // Sets the run to race against, or null.
   race(best) {
     this.best = best;
@@ -76,19 +85,24 @@ export class Run {
   input() {
     const { controls: c, car, stage } = this;
     if (this.finished) return { steer: pilot(stage, car, 0, 20).steer, throttle: 0, brake: 0.7, handbrake: 0 };
-    if (this.autopilot) return pilot(stage, car, 0, 46);
+    if (this.autopilot) return pilot(stage, car, 0, 46, this.pace);
     const help = HELP[this.help], key = (c.right ? 1 : 0) - (c.left ? 1 : 0);
     const rate = (key && key * this.wheel >= 0 ? WHEEL.turn : WHEEL.back) * DT;
     const wheel = (this.wheel += clamp(key - this.wheel, -rate, rate));
-    const guess = pilot(stage, car, car.d, car.v); // keeps the car along the road
-    const hand = Math.abs(wheel), guide = clamp(guess.steer - guess.catchSlide, -help.guide, help.guide);
-    const steer = wheel * help.yours + (guide + guess.catchSlide * help.catches) * (1 - hand + hand * help.mix);
-    return {
-      steer: clamp(steer, -1, 1),
-      throttle: c.gas ? 1 : 0,
-      brake: c.brake ? 1 : 0,
-      handbrake: c.handbrake ? 1 : 0,
-    };
+    const input = { steer: wheel, throttle: c.gas ? 1 : 0, brake: c.brake ? 1 : 0, handbrake: c.handbrake ? 1 : 0, calm: help.calm };
+    if (this.help === 'full') {
+      const guide = pilot(stage, car, wheel * help.lane, 99);
+      input.steer = guide.steer;
+      input.throttle = Math.min(input.throttle, guide.throttle);
+      input.brake = Math.max(input.brake, guide.brake);
+    } else if (this.help === 'light') {
+      const guide = pilot(stage, car, car.d * 0.7, car.v).steer, hand = Math.abs(wheel);
+      const own = clamp(guide, -help.follow, help.follow);
+      const eased = lerp(wheel, clamp(guide, -1, 1), guide * wheel > 0 ? help.ease : help.ease * 0.4);
+      input.steer = lerp(own, eased, hand);
+      if (car.v > stage.speedLimit(car.s + 0.3 * car.v) * help.lift) input.throttle = 0;
+    }
+    return input;
   }
 
   tick() {
@@ -145,4 +159,14 @@ export class Run {
 
   // Where the ghost was at that second. null: there is none, or it has finished
   ghostAt = (time) => this.ghost?.(time - this.go * DT) ?? null;
+}
+
+// A steady run by the automatic driver: someone to race before you have a time of your own.
+export function paceCar(stage) {
+  const run = new Run(stage);
+  run.autopilot = true;
+  run.pace = 0.8;
+  run.restart({ countdown: false });
+  while (!run.finished && run.time < 600) run.tick();
+  return { ...run.result(), pace: true };
 }

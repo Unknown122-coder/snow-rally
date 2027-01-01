@@ -44,9 +44,10 @@ test('counts down, then drives for ten seconds with the keyboard', async ({ page
 
 test('finish, race your ghost, beat it, and find it again after a reload', async ({ page }) => {
   await drive(page);
-  expect(await page.evaluate(() => window.PLAY.state().ghost)).toBe(null);
+  expect(await page.evaluate(() => window.PLAY.state().ghost)).toBeCloseTo(60, 0); // the pace car
+  await expect(page.locator('#lead')).toContainText('Pace car');
   await autoRun(page, true);
-  await expect(page.locator('#result-note')).toHaveText('Your first time on this stage');
+  await expect(page.locator('#result-note')).toContainText('The pace car took');
   await expect(page.locator('#result-time')).toHaveText(/^\d:\d\d\.\d\d$/);
   await expect(page.locator('#result-splits tr')).toHaveCount(4);
   const slow = await page.evaluate(() => window.PLAY.state().clock);
@@ -103,6 +104,10 @@ test('the steering help is remembered', async ({ page }) => {
   await page.locator('#help label', { hasText: 'Off' }).click();
   await page.reload();
   await expect(page.getByLabel('Off')).toBeChecked({ timeout: 45000 });
+  await drive(page);
+  await page.keyboard.press('KeyH');
+  await expect(page.locator('#message')).toHaveText('Steering help: full');
+  expect(await page.evaluate(() => window.PLAY.state().help)).toBe('full');
 });
 
 test('the ground has no holes', async ({ page }) => {

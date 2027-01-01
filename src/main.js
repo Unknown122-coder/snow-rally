@@ -1,7 +1,7 @@
 // Starts the game and runs it: steps the race, then draws it.
 import './style.css';
 import { STEPS_PER_SECOND } from './core/physics.js';
-import { HELP, Run } from './core/run.js';
+import { HELP, Run, paceCar } from './core/run.js';
 import { createStage } from './core/stage.js';
 import testStage from '../stages/test.js';
 import { createView } from './render/view.js';
@@ -22,6 +22,7 @@ const effects = [0, ...Array(12).fill(1)];
 let pixels = Number(new URLSearchParams(location.search).get('mp')) || 1.3; // millions of pixels to draw at most
 let started = false, sound = null, view = null;
 let best = null; // your best run, the ghost of the next start
+let pace = null; // the automatic driver's run, the ghost until then
 
 function fitWindow() {
   const wanted = innerWidth * innerHeight * devicePixelRatio ** 2;
@@ -34,13 +35,18 @@ const panel = createEffectsPanel(effects);
 
 run.help = loadSetting('help', Object.keys(HELP), 'light');
 for (const choice of document.querySelectorAll('#help input')) {
-  choice.checked = choice.value === run.help;
-  choice.onchange = () => { run.help = choice.value; saveSetting('help', run.help); };
+  choice.onchange = () => setHelp(choice.value);
 }
+function setHelp(name) {
+  run.help = name;
+  saveSetting('help', name);
+  for (const choice of document.querySelectorAll('#help input')) choice.checked = choice.value === name;
+}
+setHelp(run.help);
 
-// To the start line, with your best run as the ghost.
+// To the start line. The ghost is your best run, or the pace car until you have one.
 function restart() {
-  run.race(best);
+  run.race(best ?? pace);
   run.restart();
   hud.hideResult();
 }
@@ -67,6 +73,11 @@ listenToKeys(run.controls, (e) => {
   panel.handleKey(e);
   if (e.code === 'KeyR') run.finished ? restart() : run.backOnRoad();
   if (e.code === 'Enter' && e.target.id !== 'again') restart();
+  if (e.code === 'KeyH') {
+    const names = Object.keys(HELP);
+    setHelp(names[(names.indexOf(run.help) + 1) % names.length]);
+    hud.say(`Steering help: ${run.help}`);
+  }
   if (e.code === 'KeyM') sound?.toggleMute();
 });
 $('#go').onclick = start;
@@ -111,7 +122,8 @@ try {
     createView(canvas, stage, (message) => { $('#loading').textContent = message; }),
     loadBest(stage),
   ]);
-  if (best) $('#best').textContent = `Your best: ${formatTime(best.time)}`;
+  pace = paceCar(stage);
+  $('#best').textContent = best ? `Your best: ${formatTime(best.time)}` : `Time to beat: ${formatTime(pace.time)}`;
   fitWindow();
   addEventListener('resize', fitWindow);
   run.autopilot = true;
@@ -133,7 +145,7 @@ window.PLAY = {
   set(on) { on.forEach((v, i) => { effects[i] = v; }); panel.show(); },
   state() {
     const { car, clock, splits, resets } = run, ghost = run.ghostAt(run.time);
-    return { on: started, over: run.finished, n: run.step, clock, splits, resets, s: car.s, d: car.d, v: car.v, x: car.x, ghost: ghost && ghost.s, best: best && best.time, lv: [...effects] };
+    return { on: started, over: run.finished, n: run.step, clock, splits, resets, help: run.help, s: car.s, d: car.d, v: car.v, x: car.x, ghost: ghost && ghost.s, best: best && best.time, lv: [...effects] };
   },
   draw: drawFrame,
   // looks down on the road every 20 m, straight and at a slant, from near and far; returns the places with holes

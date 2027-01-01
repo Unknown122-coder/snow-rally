@@ -73,6 +73,7 @@ Example: *"100. 5 right over crest, into 3 left tightens. Caution. Hairpin right
 
 ## Ghosts and medals
 
+- **Pace car.** Until you have a time of your own, you race a steady run by the automatic driver. The screen says how far ahead or behind the ghost is, because a ghost behind you is out of sight.
 - **Your ghost.** Your best run on each stage and condition is saved in the browser and drives with you as a see-through car. It cannot be hit.
 - **Reference ghosts.** Each stage ships with three runs by the automatic driver at three skill levels. Their times are the bronze, silver and gold medal times.
 - One ghost on the road at a time. You choose: your best, or the next medal you have not beaten.
@@ -91,11 +92,11 @@ Each stage has a best time per condition. Stage 5 opens at night by default.
 ## Driving
 
 - The kit's physics stays: grip at the front and rear, slides when grip runs out, flight over crests.
-- Three surfaces: packed snow on the road (1.8 g of grip), ice on the lake and on icy stretches (62% of that, for the brakes and the engine too), deep snow off the road (1.25 g, and it slows you down hard).
-- **Assist.** The kit quietly mixes an automatic driver into your steering. We keep that as a setting: Full (it takes the corners for you), Light (follows gentle bends and stops slides, real corners are yours), Off (for experts). Default Light.
+- Three surfaces: packed snow on the road (2 g of grip), ice on the lake and on icy stretches (62% of that, for the brakes and the engine too), deep snow off the road (1.25 g, and it slows you down hard).
+- **Assist.** The kit quietly mixes an automatic driver into your steering. We keep that as a setting, and H changes it while driving. Full: it steers and brakes for corners, your keys move the car across the road. Light: you steer and brake, it eases you towards the road, stops slides and lifts the gas when you are far too fast. Off: nothing in between. Default Light.
 - Handbrake on Space, for hairpins.
 - Gears change by themselves.
-- Keys are on or off, so the wheel turns towards the key gradually. The grip and steering numbers come from simulated drivers (see 06) and still need a person's opinion.
+- Keys are on or off, so the wheel turns towards the key gradually. Snow banks are soft and lean the car back towards the road. Nothing solid stands within 7 m of the middle of the road, more outside corners.
 
 ## Controls
 

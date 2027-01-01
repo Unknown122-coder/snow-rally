@@ -85,18 +85,20 @@ Two things M3 has to fix:
 
 Three rivals less and one ghost more makes it a little faster. On battery the same laptop needs about twice as long (41 to 49 ms).
 
-**Handling**, simulated on the test stage. The keyboard driver sees everything 0.2 s late and can only press keys fully. Pace 1 means as fast as the automatic driver takes each corner.
+**Handling.** The first version was tuned with a simulated driver that was too skilled. The first real test drive found all three kinds of help the same, crashes in every corner and no ghost to be seen. All of that was true, so the car was reworked. `tools/clumsy-driver.mjs` now drives like a beginner: 0.25 s late, holding keys down, misjudging corner speeds. Averages of 8 runs at normal pace:
 
-| Driver | Full help | Light | Off |
-|---|---|---|---|
-| Automatic | 75.2 s | | |
-| Keyboard, pace 0.8 | 87.7 s | 87.9 s | 171 s, 9 resets |
-| Keyboard, pace 1.0 | 74.7 s | 74.8 s | 170 s, 8 resets |
-| Keyboard, pace 1.1 | 74.7 s, off the road for 3 s | 83.4 s, 2 resets | 187 s, 9 resets |
-| Gas held, no steering | 124 s, 9 resets | 113 s, 8 resets | 200 s, 26 resets |
-| Brakes for corners, no steering | 94 s, 2 resets | 106 s, 4 resets | 200 s, 26 resets |
+| | Crashes before | Crashes now | Time before | Time now |
+|---|---|---|---|---|
+| Full | 43.8 | 0 | 181 s | 75 s |
+| Light | 64.6 | 0.8 | 225 s | 77 s |
+| Off | 70.6 | 29.9 | 238 s | 162 s |
 
-So crashing is no longer faster than braking, and with Light help you have to steer. **These are simulations.** No person has judged how it feels. "Off" defeats the simulated driver completely; whether a person can master it is open.
+- Holding a key for one second at 55 mph, before: Light and Off both turned the car 40° with a 19° slide. Now: Full 0° (it stays on the road), Light 15°, Off 32°.
+- The handbrake held for one second at 55 mph, before: 107° and a spin. Now: 37° on Light, 64° on Off, and it cannot spin.
+- Something solid stood within 4.5 m of the middle along 837 m of the road. Now nothing within 7 m, and up to 12 m outside corners.
+- Without steering, Light needs about 116 s, so it does not drive by itself.
+
+Off is still hard for the clumsy driver. These are still simulations; a person has to confirm them. The speed table above was measured before this rework, which hardly changes what is drawn (fewer trees at the road).
 
 ## Repeat them
 
